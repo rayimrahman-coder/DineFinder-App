@@ -16,11 +16,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,7 +46,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.BakeryDining
+import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.LocalPizza
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Settings
@@ -68,8 +77,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -80,7 +92,11 @@ import com.example.dinefinder.settings.ApiKeyStore
 import com.example.dinefinder.settings.HelpScreen
 import com.example.dinefinder.settings.UserPreferences
 import com.example.dinefinder.ui.theme.DineFinderTheme
+import com.example.dinefinder.ui.UserProfileAvatar
 import com.example.dinefinder.ui.WelcomeScreen
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 
@@ -213,6 +229,8 @@ class MainActivity : ComponentActivity() {
                     ) { paddingValues ->
                         HomeScreen(
                             name = name,
+                            photoPath = photoPath,
+                            onProfile = { screen = AppScreen.PROFILE },
                             onScan = {
                                 if (appViewModel.state.account == null) appViewModel.enterGuest()
                                 appViewModel.requestScan()
@@ -405,6 +423,8 @@ private fun BottomTab(
 @Composable
 private fun HomeScreen(
     name: String,
+    photoPath: String?,
+    onProfile: () -> Unit,
     onScan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -433,7 +453,9 @@ private fun HomeScreen(
         }
 
         Spacer(Modifier.weight(1f))
-        RadarGraphic(
+        RestaurantOrbit(
+            photoPath = photoPath,
+            onProfile = onProfile,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(3f)
@@ -463,58 +485,67 @@ private fun HomeScreen(
     }
 }
 
+private val restaurantBadgeIcons = listOf(
+    Icons.Default.Restaurant,
+    Icons.Default.LocalPizza,
+    Icons.Default.LocalCafe,
+    Icons.Default.BakeryDining,
+)
+
 @Composable
-private fun RadarGraphic(modifier: Modifier = Modifier) {
-    val dotColor = MaterialTheme.colorScheme.onSurface
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+private fun RestaurantOrbit(photoPath: String?, onProfile: () -> Unit, modifier: Modifier = Modifier) {
+    val orbitProgress = rememberInfiniteTransition(label = "Restaurant orbit").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 32_000, easing = LinearEasing)),
+        label = "Orbit position",
+    )
+    val orbitColor = MaterialTheme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val badgeColors = listOf(
+        colors.primaryContainer to colors.onPrimaryContainer,
+        colors.secondaryContainer to colors.onSecondaryContainer,
+        colors.tertiaryContainer to colors.onTertiaryContainer,
+        colors.surfaceVariant to colors.onSurfaceVariant,
+    )
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        val availableSize = minOf(maxWidth, maxHeight)
+        val radius = availableSize * 0.37f
+        val badgeSize = (availableSize * 0.17f).coerceAtMost(54.dp)
+        val avatarSize = (availableSize * 0.37f).coerceAtMost(112.dp)
+
         Canvas(Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val maxRadius = size.minDimension * .47f
-            for (ring in 1..4) {
-                drawCircle(
-                    color = Color(0xFF18B96B).copy(alpha = if (ring == 4) .12f else .065f),
-                    radius = maxRadius * ring / 4f,
-                    center = center,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
-                )
+            drawCircle(orbitColor.copy(alpha = 0.06f), radius = radius.toPx())
+            drawCircle(orbitColor.copy(alpha = 0.25f), radius = radius.toPx(), style = Stroke(1.5.dp.toPx()))
+            drawCircle(orbitColor.copy(alpha = 0.12f), radius = radius.toPx() * 0.76f, style = Stroke(1.dp.toPx()))
+        }
+        restaurantBadgeIcons.forEachIndexed { index, icon ->
+            val (container, foreground) = badgeColors[index]
+            Surface(
+                modifier = Modifier.size(badgeSize).graphicsLayer {
+                    val angle = 2 * PI * (orbitProgress.value + index.toDouble() / restaurantBadgeIcons.size) - PI / 2
+                    translationX = (radius.toPx() * cos(angle)).toFloat()
+                    translationY = (radius.toPx() * sin(angle)).toFloat()
+                },
+                shape = CircleShape,
+                color = container,
+                border = BorderStroke(2.dp, colors.surface),
+                shadowElevation = 3.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(badgeSize * 0.48f))
+                }
             }
-            drawCircle(
-                color = Color(0xFF19BD70),
-                radius = 5.dp.toPx(),
-                center = Offset(center.x - maxRadius * .58f, center.y + maxRadius * .38f)
-            )
-            drawCircle(
-                color = dotColor,
-                radius = 4.dp.toPx(),
-                center = Offset(center.x + maxRadius * .57f, center.y - maxRadius * .56f)
-            )
-            drawCircle(
-                color = Color(0xFFC7D1CA),
-                radius = 3.dp.toPx(),
-                center = Offset(center.x + maxRadius * .77f, center.y + maxRadius * .05f)
-            )
         }
         Surface(
-            modifier = Modifier.size(84.dp),
+            onClick = onProfile,
+            modifier = Modifier.size(avatarSize).semantics { contentDescription = "Open profile" },
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 8.dp
+            color = colors.surface,
+            shadowElevation = 6.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size(58.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = "Searching nearby",
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
+                UserProfileAvatar(photoPath, size = avatarSize * 0.9f)
             }
         }
     }
@@ -536,6 +567,6 @@ private fun ProfileScreen(
 @Composable
 private fun MainActivityPreview() {
     DineFinderTheme {
-        HomeScreen(name = "User", onScan = {})
+        HomeScreen(name = "User", photoPath = null, onProfile = {}, onScan = {})
     }
 }
