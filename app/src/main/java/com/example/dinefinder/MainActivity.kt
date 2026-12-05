@@ -23,6 +23,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +81,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -428,60 +432,68 @@ private fun HomeScreen(
     onScan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 18.dp),
-        horizontalAlignment = Alignment.Start
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = "Hello, $name",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Let's find nearby restaurants using AR navigation.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.67f)
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-        RestaurantOrbit(
-            photoPath = photoPath,
-            onProfile = onProfile,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(3f)
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Image(
+            painter = painterResource(R.drawable.home_restaurant_building),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop,
+            alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.22f else 0.50f,
         )
-        Spacer(Modifier.weight(1f))
-        Button(
-            onClick = onScan,
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(72.dp),
-            shape = RoundedCornerShape(18.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF090A09), contentColor = Color.White),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp)
+                .fillMaxSize()
+                .padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 18.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    imageVector = Icons.Default.CameraAlt,
-                    contentDescription = null,
-                    tint = Color(0xFF20C775),
-                    modifier = Modifier.size(24.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "Hello, $name",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-                Spacer(Modifier.height(3.dp))
-                Text("Scan for Restaurant", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Let's find nearby restaurants using AR navigation.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.67f)
+                )
             }
+
+            Spacer(Modifier.weight(1f))
+            RestaurantOrbit(
+                photoPath = photoPath,
+                onProfile = onProfile,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(3f)
+            )
+            Spacer(Modifier.weight(1f))
+            Button(
+                onClick = onScan,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(72.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF090A09), contentColor = Color.White),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 5.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = null,
+                        tint = Color(0xFF20C775),
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text("Scan for Restaurant", fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.weight(0.5f))
         }
-        Spacer(Modifier.weight(0.5f))
     }
 }
 
@@ -510,20 +522,25 @@ private fun RestaurantOrbit(photoPath: String?, onProfile: () -> Unit, modifier:
     )
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val availableSize = minOf(maxWidth, maxHeight)
-        val radius = availableSize * 0.37f
-        val badgeSize = (availableSize * 0.17f).coerceAtMost(54.dp)
-        val avatarSize = (availableSize * 0.37f).coerceAtMost(112.dp)
+        val innerRadius = availableSize * 0.28f
+        val outerRadius = availableSize * 0.43f
+        val badgeSize = (availableSize * 0.125f).coerceAtMost(54.dp)
+        val avatarSize = (availableSize * 0.34f).coerceAtMost(112.dp)
 
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(orbitColor.copy(alpha = 0.06f), radius = radius.toPx())
-            drawCircle(orbitColor.copy(alpha = 0.25f), radius = radius.toPx(), style = Stroke(1.5.dp.toPx()))
-            drawCircle(orbitColor.copy(alpha = 0.12f), radius = radius.toPx() * 0.76f, style = Stroke(1.dp.toPx()))
+            val lineColor = orbitColor.copy(alpha = 0.65f)
+            drawCircle(lineColor, radius = innerRadius.toPx(), style = Stroke(1.5.dp.toPx()))
+            drawCircle(lineColor, radius = outerRadius.toPx(), style = Stroke(1.5.dp.toPx()))
         }
         restaurantBadgeIcons.forEachIndexed { index, icon ->
+            val onInnerRing = index < 2
+            val radius = if (onInnerRing) innerRadius else outerRadius
             val (container, foreground) = badgeColors[index]
             Surface(
                 modifier = Modifier.size(badgeSize).graphicsLayer {
-                    val angle = 2 * PI * (orbitProgress.value + index.toDouble() / restaurantBadgeIcons.size) - PI / 2
+                    val turns = orbitProgress.value
+                    val baseAngle = if (onInnerRing) 2 * PI * turns else PI / 2 - 2 * PI * turns
+                    val angle = baseAngle + (index % 2) * PI
                     translationX = (radius.toPx() * cos(angle)).toFloat()
                     translationY = (radius.toPx() * sin(angle)).toFloat()
                 },
