@@ -39,6 +39,20 @@ class ArGuidanceTest {
         assertTrue(progress.remainingMeters > 100)
         assertTrue(progress.instruction!!.text.contains("mapped path"))
     }
+    @Test fun arrivalAlertStartsWithinFiveMetersOfTheRestaurant() {
+        val restaurant = GeoPoint(0.0, 0.0)
+        val route = RoutePlan(listOf(GeoPoint(-0.001, 0.0), restaurant), emptyList(), 111.0, 90.0)
+        val justOutside = GeoPoint(-0.0000455, 0.0) // Approximately 5.06 m away.
+        val justInside = GeoPoint(-0.0000444, 0.0) // Approximately 4.94 m away.
+
+        val approaching = restaurantRouteProgress(justOutside, route, restaurant)
+        assertFalse(approaching.hasArrived)
+        assertNotEquals("arrival", navigationVoiceCue(approaching, null, "Cafe UMSKAL").key)
+
+        val arrived = restaurantRouteProgress(justInside, route, restaurant)
+        assertTrue(arrived.hasArrived)
+        assertEquals("arrival", navigationVoiceCue(arrived, null, "Cafe UMSKAL").key)
+    }
     @Test fun actualRestaurantCoordinatesConfirmArrivalEvenWhenPathIsSnappedAway() {
         val end = GeoPoint(5.28, 115.17)
         val restaurant = GeoPoint(5.281, 115.17)

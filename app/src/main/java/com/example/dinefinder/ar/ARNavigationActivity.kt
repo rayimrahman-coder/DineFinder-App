@@ -30,6 +30,7 @@ import com.example.dinefinder.camera.CameraPreviewFrame
 import com.example.dinefinder.camera.NavigationCameraFrame
 import com.example.dinefinder.camera.NavigationCameraSource
 import com.example.dinefinder.camera.NavigationOrientationTracker
+import com.example.dinefinder.core.DESTINATION_ARRIVAL_RADIUS_METERS
 import com.example.dinefinder.settings.ApiKeyStore
 import com.example.dinefinder.settings.GoogleMapsAppIdentity
 import com.example.dinefinder.settings.UserPreferences
@@ -327,8 +328,9 @@ class ARNavigationActivity : AppCompatActivity() {
         } else {
             currentGuidance = null
         }
-        val arrivalAllowed = routed && currentGuidance?.arrived == true
-        if (arrivalAllowed && distance <= 10 && latestLocation?.accuracy?.let { it <= 10f } == true) {
+        if (routed && distance <= DESTINATION_ARRIVAL_RADIUS_METERS &&
+            latestLocation?.accuracy?.let { it <= 10f } == true
+        ) {
             hasArrived = true
             directionTextView.setText(R.string.direction_arrive)
             arrivalOverlay.visibility = View.VISIBLE
