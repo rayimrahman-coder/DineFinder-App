@@ -33,7 +33,7 @@ internal fun RestaurantProfilePhoto(name: String, url: String?, imageLoader: Ima
                 Text("Photo not available", color = DiscoveryMuted, fontSize = 14.sp)
             }
         }
-    } else Box(Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(24.dp)).testTag("restaurant_photo"),
+    } else Box(Modifier.fillMaxWidth().height(232.dp).clip(RoundedCornerShape(24.dp)).testTag("restaurant_photo"),
         contentAlignment = Alignment.Center) {
         if (failed) {
             Surface(color = DiscoveryMint.copy(alpha = .4f), modifier = Modifier.fillMaxSize()) {
