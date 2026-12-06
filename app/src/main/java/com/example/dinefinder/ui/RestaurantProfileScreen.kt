@@ -66,12 +66,12 @@ internal fun RestaurantProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     if (detailsLoading) {
                         LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
-                        Text("Loading photos and reviews…", color = DiscoveryMuted, fontSize = 14.sp)
+                        Text("Loading photo…", color = DiscoveryMuted, fontSize = 14.sp)
                     } else if (detailsError != null) {
                         Surface(color = DiscoveryMint.copy(alpha = .35f), shape = RoundedCornerShape(16.dp)) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(detailsError, color = DiscoveryMuted, fontSize = 14.sp, lineHeight = 21.sp)
-                                TextButton(onClick = onRetryDetails) { Text("Retry photos and reviews", color = DiscoveryGreen) }
+                                TextButton(onClick = onRetryDetails) { Text("Retry photo", color = DiscoveryGreen) }
                             }
                         }
                     }
@@ -102,7 +102,6 @@ internal fun RestaurantProfileScreen(
                             }
                         }
                     }
-                    if (!detailsLoading && detailsError == null) RestaurantReviewSection(details)
                     if (restaurant.description.isNotBlank()) ProfileInfoCard("About this place") {
                         Text(restaurant.description, color = DiscoveryMuted, fontSize = 15.sp, lineHeight = 23.sp)
                     }

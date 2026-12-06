@@ -266,7 +266,7 @@ class DineFinderApiTest {
     @Test fun profileMediaErrorsDoNotExposeServerDetails() = runBlocking {
         server.enqueue(json("""{"code":"PGRST202","message":"private SQL data"}""", 404))
         val error = expectApiError { api.profileDetails("cafe") }
-        assertEquals("Photos and reviews couldn't be loaded. Please try again.", error.message)
+        assertEquals("The restaurant photo couldn't be loaded. Please try again.", error.message)
     }
     @Test fun profileMediaRejectsInvalidCountsAndReviewRatings() = runBlocking<Unit> {
         server.enqueue(json("""{"review_count":-1}"""))

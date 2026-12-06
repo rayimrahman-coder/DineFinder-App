@@ -234,7 +234,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (cancelled: CancellationException) { throw cancelled
             } catch (_: Exception) {
                 if (state.selected?.id == restaurant.id) state = state.copy(profileLoading = false,
-                    profileError = "Photos and reviews couldn't be loaded. Please try again.")
+                    profileError = "The restaurant photo couldn't be loaded. Please try again.")
             }
         }
     }

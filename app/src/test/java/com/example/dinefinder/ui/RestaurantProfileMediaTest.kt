@@ -42,36 +42,38 @@ class RestaurantProfileMediaTest {
             }
         })
     }.build()
-    @Test fun realSummaryReviewAndPhotoAppearWithoutCoordinatesOrHalal() {
+    @Test fun photoAppearsWithoutReviewsCoordinatesOrHalal() {
         val testLoader = loader()
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {}, details=details, imageLoader=testLoader) } }
         compose.waitUntil(5000) { fetchedImages > 0 }
         compose.onNodeWithContentDescription("Photo of Campus Cafe").assertIsDisplayed()
-        compose.onNodeWithText("12 reviews").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("5 stars: 8 reviews").assertExists()
+        compose.onNodeWithText("12 reviews").assertDoesNotExist()
+        compose.onNodeWithContentDescription("5 stars: 8 reviews").assertDoesNotExist()
+        compose.onNodeWithText("Rating breakdown").assertDoesNotExist()
         compose.onNodeWithText("Read reviews").assertDoesNotExist()
         compose.onNodeWithText("Fresh lunch and friendly service.").assertDoesNotExist()
         compose.onNodeWithText("Halal",substring=true).assertDoesNotExist()
         compose.onNodeWithText("5.28",substring=true).assertDoesNotExist()
         compose.onNodeWithText("Start walking navigation").assertIsDisplayed()
     }
-    @Test fun writtenReviewsAreHiddenWhileRatingsRemainVisible() {
+    @Test fun reviewDataIsHiddenWhileTheOverallRatingRemainsVisible() {
         val native = details.copy(locationReviewsLink = null, reviews = listOf(
             RestaurantReview("apify-review", "Imported diner", 4, "Fresh lunch and friendly service.")))
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {},
             details=native, imageLoader=loader()) } }
         compose.onNodeWithText("Fresh lunch and friendly service.").assertDoesNotExist()
         compose.onNodeWithText("Imported diner").assertDoesNotExist()
-        compose.onNodeWithText("12 reviews").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Rating", substring = false).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("12 reviews").assertDoesNotExist()
         compose.onNodeWithText("Read reviews").assertDoesNotExist()
         compose.onNodeWithTag("review_web_content").assertDoesNotExist()
         compose.runOnIdle { assertNull(shadowOf(compose.activity).nextStartedActivity) }
     }
-    @Test fun missingMediaHasHonestFallbackWithoutFabricatedWrittenReviews() {
+    @Test fun missingPhotoShowsFallback() {
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {},
             details=RestaurantProfileDetails(reviewCount=12)) } }
         compose.onNodeWithText("Photo not available").assertIsDisplayed()
-        compose.onNodeWithText("12 reviews").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("12 reviews").assertDoesNotExist()
         compose.onNodeWithText("No written reviews available yet").assertDoesNotExist()
     }
     @Test fun failedPhotoStillAllowsNavigation() {
@@ -87,18 +89,19 @@ class RestaurantProfileMediaTest {
     @Test fun metadataFailureHasRetryAndDoesNotBlockRestaurantProfile() {
         var retried = false
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {},
-            detailsError="Photos and reviews couldn't be loaded. Please try again.", onRetryDetails={retried=true}) } }
-        compose.onNodeWithText("Retry photos and reviews").performClick()
+            detailsError="The restaurant photo couldn't be loaded. Please try again.", onRetryDetails={retried=true}) } }
+        compose.onNodeWithText("Retry photo").performClick()
         compose.runOnIdle { assertTrue(retried) }
         compose.onNodeWithText("Campus Cafe").assertIsDisplayed()
         compose.onNodeWithText("Start walking navigation").assertIsEnabled()
     }
     @Test
     @Config(sdk=[28],qualifiers="w320dp-h480dp",fontScale=2f)
-    fun ratingsRemainScrollableOnSmallScreens() {
+    fun detailsRemainScrollableOnSmallScreens() {
         val testLoader = loader()
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {}, details=details, imageLoader=testLoader) } }
-        compose.onNodeWithText("12 reviews").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Cuisine").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("12 reviews").assertDoesNotExist()
         compose.onNodeWithText("Read reviews").assertDoesNotExist()
         compose.onNodeWithText("Start walking navigation").assertIsDisplayed()
     }

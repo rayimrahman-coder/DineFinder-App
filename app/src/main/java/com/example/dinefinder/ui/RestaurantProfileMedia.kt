@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,15 +14,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.example.dinefinder.core.RestaurantProfileDetails
 
 @Composable
 internal fun RestaurantProfilePhoto(name: String, url: String?, imageLoader: ImageLoader) {
@@ -54,32 +49,5 @@ internal fun RestaurantProfilePhoto(name: String, url: String?, imageLoader: Ima
                 onLoading = { loading = true }, onSuccess = { loading = false }, onError = { failed = true; loading = false })
         }
         if (loading && !failed) CircularProgressIndicator(Modifier.size(28.dp), color = DiscoveryGreen, strokeWidth = 2.dp)
-    }
-}
-
-@Composable
-internal fun RestaurantReviewSection(details: RestaurantProfileDetails?) {
-    ProfileInfoCard("Reviews", Icons.Default.Star) {
-        Text(when (val count = details?.reviewCount) {
-            null -> "Review count not available"
-            0 -> "No reviews recorded"
-            1 -> "1 review"
-            else -> "$count reviews"
-        }, color = DiscoveryGreen, fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
-        val scores = details?.scoreCounts.orEmpty()
-        val total = scores.values.sumOf { it.toLong() }
-        if (total > 0) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Rating breakdown", color = DiscoveryMuted, fontSize = 13.sp)
-            scores.toSortedMap(reverseOrder()).forEach { (stars, count) ->
-                Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$stars stars: $count reviews" },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("$stars", color = DiscoveryMuted, fontSize = 12.sp)
-                    Icon(Icons.Default.Star, null, tint = DiscoveryGreen, modifier = Modifier.size(14.dp))
-                    LinearProgressIndicator(progress = { (count.toDouble() / total).toFloat() }, modifier = Modifier.weight(1f).height(6.dp),
-                        color = DiscoveryGreen, trackColor = DiscoveryMint)
-                    Text("$count", color = DiscoveryMuted, fontSize = 12.sp)
-                }
-            }
-        }
     }
 }

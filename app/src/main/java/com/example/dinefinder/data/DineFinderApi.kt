@@ -111,8 +111,8 @@ class DineFinderApi(
         val body = JSONObject().put("restaurant_id", restaurantId)
         val response = execute(publicRequest("rest/v1/rpc/apify_restaurant_profile_details")
             .post(body.toString().toRequestBody(JSON_MEDIA_TYPE)).build())
-        if (response.status !in 200..299) throw ApiException("Photos and reviews couldn't be loaded. Please try again.")
-        parseSafely("Photos and reviews couldn't be read. Please try again.") {
+        if (response.status !in 200..299) throw ApiException("The restaurant photo couldn't be loaded. Please try again.")
+        parseSafely("The restaurant photo couldn't be read. Please try again.") {
             if (response.body.trim() == "null") return@parseSafely RestaurantProfileDetails()
             val data = JSONObject(response.body)
             fun count(value: Any?): Int? {
