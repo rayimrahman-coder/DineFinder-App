@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -130,7 +131,7 @@ internal fun RestaurantProfileScreen(
                         Text(restaurant.address.ifBlank { "Address not provided" }, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
                     }
                     if (restaurant.openingHours.isNotBlank()) ProfileInfoCard("Opening hours", Icons.Default.Schedule) {
-                        Text(restaurant.openingHours, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
+                        OpeningHoursSchedule(restaurant.openingHours)
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 8.dp) {
@@ -145,6 +146,55 @@ internal fun RestaurantProfileScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+private val openingHoursDays = setOf(
+    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+)
+
+@Composable
+private fun OpeningHoursSchedule(openingHours: String) {
+    val lines = remember(openingHours) {
+        openingHours.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
+    }
+    Column(
+        Modifier.fillMaxWidth()
+            .background(ProfileBackground, RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    ) {
+        lines.forEachIndexed { index, line ->
+            if (index > 0) HorizontalDivider(color = DiscoveryBorder)
+            val day = line.substringBefore(':').trim()
+            val hours = line.substringAfter(':', "").trim()
+            if (hours.isNotEmpty() && openingHoursDays.any { it.equals(day, ignoreCase = true) }) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        day,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        hours,
+                        modifier = Modifier.weight(1.65f).alignByBaseline(),
+                        color = DiscoveryMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            } else {
+                Text(
+                    line,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    color = DiscoveryMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }

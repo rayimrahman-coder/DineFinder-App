@@ -20,9 +20,9 @@ class RestaurantProfileScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val restaurant = Restaurant("profile-test", "Cafe UMSKAL", "Food court", "Local meals on campus", "UMS Labuan International Campus",
         GeoPoint(5.280285, 115.176405), 4.6, 1, "", 0L, tags = listOf("HALAL"), isHalal = true)
-    private fun show(busy: Boolean = false, rating: Double = restaurant.rating, navigate: () -> Unit = {}, close: () -> Unit = {}) {
+    private fun show(busy: Boolean = false, rating: Double = restaurant.rating, navigate: () -> Unit = {}, close: () -> Unit = {}, openingHours: String = restaurant.openingHours) {
         compose.activity.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE).edit().clear().commit()
-        compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant.copy(rating = rating), 72.0, busy, close, navigate) } }
+        compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant.copy(rating = rating, openingHours = openingHours), 72.0, busy, close, navigate) } }
     }
     @Test fun profileShowsRealDetailsWithoutCoordinatesOrHalalLabels() {
         show()
@@ -54,6 +54,14 @@ class RestaurantProfileScreenTest {
         show(busy = true, rating = 0.0)
         compose.onNodeWithText("Not rated").assertIsDisplayed()
         compose.onNodeWithText("Finding walking route…").assertIsDisplayed().assertIsNotEnabled()
+    }
+    @Test fun openingHoursSeparateDaysAndTimesAndPreserveNotes() {
+        show(openingHours = "Monday: 6:30 AM to 8:00 PM\nTuesday: Closed\nHoliday hours may vary")
+        compose.onNodeWithText("Monday").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("6:30 AM to 8:00 PM").assertIsDisplayed()
+        compose.onNodeWithText("Tuesday").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Closed").assertIsDisplayed()
+        compose.onNodeWithText("Holiday hours may vary").performScrollTo().assertIsDisplayed()
     }
     @Test
     @Config(sdk = [28], qualifiers = "w320dp-h480dp", fontScale = 2f)
