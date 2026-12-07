@@ -1,8 +1,5 @@
 package com.example.dinefinder.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import com.example.dinefinder.R
@@ -41,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -69,7 +65,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,7 +78,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -100,13 +94,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.example.dinefinder.settings.ProfilePhotoStore
-import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun WelcomeScreen(
@@ -430,7 +417,35 @@ fun ProfileScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
-                    ProfileIdentityCard(displayName, email, isGuest, photoPath)
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(30.dp))
+                            .background(colors.surface)
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier.background(colors.primaryContainer, CircleShape).padding(4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            UserProfileAvatar(photoPath, size = 88.dp)
+                        }
+                        Text(
+                            displayName.ifBlank { "Guest" },
+                            modifier = Modifier.semantics { heading() },
+                            color = colors.onSurface,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            if (isGuest) "Guest profile" else (email ?: "DineFinder member"),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
                 item {
                     Surface(
@@ -466,123 +481,6 @@ fun ProfileScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ProfileIdentityCard(displayName: String, email: String?, isGuest: Boolean, photoPath: String?) {
-    val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    val store = remember(context) { ProfilePhotoStore(context, storageName = "profile-backgrounds") }
-    var backgroundPath by remember(email) { mutableStateOf(email?.let(store::photoPath)) }
-    var showOptions by rememberSaveable(email) { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-
-    fun updateBackground(operation: () -> String?) {
-        if (busy) return
-        busy = true
-        error = null
-        scope.launch {
-            try {
-                backgroundPath = withContext(Dispatchers.IO) { operation() }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                error = "Couldn’t change the background. Try a JPG, PNG or WebP image under 16 MB."
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null && !email.isNullOrBlank()) updateBackground { store.save(email, uri) }
-    }
-    val customBackground = backgroundPath
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
-                .background(if (customBackground == null) colors.surface else Color(0xFF263B34)),
-        ) {
-            if (customBackground != null) {
-                AsyncImage(
-                    model = File(customBackground),
-                    contentDescription = "Custom profile card background",
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop,
-                )
-                Box(
-                    Modifier.matchParentSize().background(
-                        Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.24f), Color.Black.copy(alpha = 0.70f))),
-                    ),
-                )
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Box(
-                    modifier = Modifier.background(colors.primaryContainer, CircleShape).padding(4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    UserProfileAvatar(photoPath, size = 88.dp)
-                }
-                Text(
-                    displayName.ifBlank { "Guest" },
-                    modifier = Modifier.semantics { heading() },
-                    color = if (customBackground == null) colors.onSurface else Color.White,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    if (isGuest) "Guest profile" else (email ?: "DineFinder member"),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (customBackground == null) colors.onSurfaceVariant else Color.White,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (!email.isNullOrBlank()) {
-                IconButton(
-                    onClick = { showOptions = true },
-                    enabled = !busy,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp)
-                        .background(colors.surface, CircleShape),
-                ) {
-                    if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Photo, "Change profile background", tint = colors.onSurface)
-                }
-            }
-        }
-        error?.let { Text(it, color = colors.error, style = MaterialTheme.typography.bodySmall) }
-    }
-
-    if (showOptions && !email.isNullOrBlank()) {
-        AlertDialog(
-            onDismissRequest = { showOptions = false },
-            title = { Text("Profile background") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showOptions = false
-                    error = null
-                    runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                        .onFailure { error = "Photo picker unavailable. Please try again." }
-                }) { Text("Choose photo") }
-            },
-            dismissButton = {
-                if (customBackground != null) {
-                    TextButton(onClick = {
-                        showOptions = false
-                        updateBackground { store.remove(email); null }
-                    }) { Text("Reset background") }
-                } else {
-                    TextButton(onClick = { showOptions = false }) { Text("Cancel") }
-                }
-            },
-        )
     }
 }
 

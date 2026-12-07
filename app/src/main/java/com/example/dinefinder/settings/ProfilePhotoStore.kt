@@ -12,10 +12,10 @@ import java.util.UUID
 import kotlin.math.roundToInt
 
 /** Private on-device photos, isolated by account. Call writes on an IO dispatcher. */
-internal class ProfilePhotoStore(context: Context, storageName: String = "profile-photos") {
+internal class ProfilePhotoStore(context: Context) {
     private val app = context.applicationContext
-    private val directory = File(app.noBackupFilesDir, storageName)
-    private val preferences = app.getSharedPreferences("dinefinder_${storageName.replace('-', '_')}", Context.MODE_PRIVATE)
+    private val directory = File(app.noBackupFilesDir, "profile-photos")
+    private val preferences = app.getSharedPreferences("dinefinder_profile_photos", Context.MODE_PRIVATE)
     private fun accountKey(email: String): String = MessageDigest.getInstance("SHA-256")
         .digest(email.trim().lowercase(Locale.ROOT).toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }

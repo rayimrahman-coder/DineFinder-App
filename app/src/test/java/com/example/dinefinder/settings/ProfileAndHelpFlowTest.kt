@@ -32,7 +32,6 @@ class ProfileAndHelpFlowTest {
         val context=RuntimeEnvironment.getApplication()
         context.getSharedPreferences("dinefinder_profile",Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("dinefinder_profile_photos",Context.MODE_PRIVATE).edit().clear().commit()
-        ProfilePhotoStore(context, storageName = "profile-backgrounds").remove("guest@dinefinder.local")
         UserPreferences(context).signIn("guest@dinefinder.local")
     } }
     @get:Rule val rules:RuleChain=RuleChain.outerRule(prepare).around(compose)
@@ -60,32 +59,6 @@ class ProfileAndHelpFlowTest {
         compose.onNodeWithText("Remove photo").performScrollTo().performClick()
         compose.waitUntil(10000){ProfilePhotoStore(compose.activity).photoPath("guest@dinefinder.local")==null}
         compose.onNodeWithContentDescription("Default profile picture").assertExists()
-    }
-    @Test fun customProfileBackgroundPersistsAndCanBeResetIndependentlyOfTheAvatar() {
-        val account = "guest@dinefinder.local"
-        val store = ProfilePhotoStore(compose.activity, storageName = "profile-backgrounds")
-        compose.onNodeWithText("Profile").performClick()
-        compose.onNodeWithContentDescription("Change profile background").performClick()
-        compose.onNodeWithText("Choose photo").performClick()
-        val launched = shadowOf(compose.activity).nextStartedActivityForResult
-        val photo = ByteArrayOutputStream()
-        Bitmap.createBitmap(60, 40, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, photo)
-        val uri = Uri.parse("content://test/photos/background")
-        shadowOf(compose.activity.contentResolver).registerInputStream(uri, ByteArrayInputStream(photo.toByteArray()))
-        compose.runOnIdle {
-            shadowOf(compose.activity).receiveResult(launched.intent, Activity.RESULT_OK, Intent().setData(uri))
-        }
-        compose.waitUntil(10000) { store.photoPath(account) != null }
-        compose.activityRule.scenario.recreate()
-        compose.onNodeWithContentDescription("Custom profile card background").assertExists()
-        compose.onNodeWithContentDescription("Default profile picture").assertExists()
-
-        compose.onNodeWithContentDescription("Change profile background").performClick()
-        compose.onNodeWithText("Reset background").performClick()
-        compose.waitUntil(10000) { store.photoPath(account) == null }
-        compose.waitUntil(10000) {
-            compose.onAllNodesWithContentDescription("Custom profile card background").fetchSemanticsNodes().isEmpty()
-        }
     }
     @Test fun cancellingPickerDoesNotChangePhotoOrShowAnError() {
         settings()
