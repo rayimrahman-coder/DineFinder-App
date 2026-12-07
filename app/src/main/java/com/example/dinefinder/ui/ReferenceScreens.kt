@@ -6,6 +6,7 @@ import com.example.dinefinder.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,7 +46,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -68,13 +69,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -381,77 +386,119 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     photoPath: String? = null,
 ) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(26.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
+    val colors = MaterialTheme.colorScheme
+    val panelShape = RoundedCornerShape(24.dp)
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+        Box(contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = 540.dp).fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item {
                     Column(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 26.dp),
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(30.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF143B2B), DiscoveryGreen)))
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        UserProfileAvatar(photoPath)
-                        Spacer(Modifier.height(13.dp))
+                        Box(
+                            modifier = Modifier.background(Color(0xFFCAEBDD), CircleShape).padding(4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            UserProfileAvatar(photoPath, size = 88.dp)
+                        }
                         Text(
                             displayName.ifBlank { "Guest" },
-                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(Modifier.height(8.dp))
                         Text(
                             if (isGuest) "Guest profile" else (email ?: "DineFinder member"),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFCAEBDD),
                             textAlign = TextAlign.Center,
                         )
                     }
                 }
+                item {
+                    Surface(
+                        shape = panelShape,
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column {
+                            ProfileAction(
+                                label = "Settings",
+                                description = "Name, photo and preferences",
+                                icon = Icons.Default.Settings,
+                                onClick = onSettings,
+                            )
+                            HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = colors.outlineVariant)
+                            ProfileAction(
+                                label = "Help",
+                                description = "Scanning and walking navigation",
+                                icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                                onClick = onHelp,
+                            )
+                        }
+                    }
+                }
+                item {
+                    Surface(
+                        shape = panelShape,
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        ProfileAction("Logout", Icons.AutoMirrored.Filled.ExitToApp, onLogout, destructive = true)
+                    }
+                }
             }
-            item { ProfileAction("Settings", Icons.Default.Settings, onSettings) }
-            item { ProfileAction("Help", Icons.Outlined.HelpOutline, onHelp) }
-            item { ProfileAction("Logout", Icons.AutoMirrored.Filled.ExitToApp, onLogout, destructive = true) }
         }
     }
 }
 
 @Composable
-private fun ProfileAction(label: String, icon: ImageVector, onClick: () -> Unit, destructive: Boolean = false) {
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color(0xFFE5E8E1)),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.3.dp,
+private fun ProfileAction(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    description: String? = null,
+    destructive: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val iconBackground = if (destructive) colors.errorContainer else colors.primaryContainer
+    val iconColor = if (destructive) colors.onErrorContainer else colors.onPrimaryContainer
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier.size(44.dp).background(iconBackground, RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(42.dp).background(
-                    if (destructive) Color(0xFFF9DEDB) else Color(0xFFEEF1EA),
-                    CircleShape,
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, null, tint = if (destructive) DineRed else DineMuted, modifier = Modifier.size(23.dp))
-            }
-            Spacer(Modifier.width(14.dp))
+            Icon(icon, null, tint = iconColor, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 label,
-                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
-                color = if (destructive) DineRed else MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                color = if (destructive) colors.error else colors.onSurface,
             )
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color(0xFFA1AAA3), modifier = Modifier.size(25.dp))
+            if (description != null) {
+                Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(22.dp))
     }
 }
 
