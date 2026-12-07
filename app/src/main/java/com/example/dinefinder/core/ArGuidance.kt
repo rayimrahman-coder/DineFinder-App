@@ -15,13 +15,14 @@ fun localArrowYaw(cameraForwardX: Double, cameraForwardZ: Double, directionDelta
 }
 
 internal const val DESTINATION_ARRIVAL_RADIUS_METERS = 5.0
+internal const val MAPPED_PATH_END_RADIUS_METERS = 10.0
 
 /** OSRM may snap its endpoint onto a path away from the actual restaurant. */
 fun restaurantRouteProgress(position: GeoPoint, route: RoutePlan, restaurant: GeoPoint?): RouteProgress {
     if (restaurant == null) {
         return nearestRouteProgress(position, route, arrivalThreshold = DESTINATION_ARRIVAL_RADIUS_METERS)
     }
-    val along = nearestRouteProgress(position, route)
+    val along = nearestRouteProgress(position, route, arrivalThreshold = MAPPED_PATH_END_RADIUS_METERS)
     val distance = distanceMeters(position, restaurant)
     if (distance <= DESTINATION_ARRIVAL_RADIUS_METERS) return along.copy(hasArrived = true, remainingMeters = 0.0,
         instruction = RouteInstruction(restaurant, "Arrive at the restaurant", 0.0))

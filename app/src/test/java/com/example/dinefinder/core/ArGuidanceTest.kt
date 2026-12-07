@@ -39,6 +39,17 @@ class ArGuidanceTest {
         assertTrue(progress.remainingMeters > 100)
         assertTrue(progress.instruction!!.text.contains("mapped path"))
     }
+    @Test fun mappedPathMessageStartsWithinTenMetersOfTheRouteEndpoint() {
+        val end = GeoPoint(0.0, 0.0)
+        val restaurant = GeoPoint(0.001, 0.0)
+        val route = RoutePlan(listOf(GeoPoint(-0.001, 0.0), end), emptyList(), 111.0, 90.0)
+        val outside = restaurantRouteProgress(GeoPoint(-0.000091, 0.0), route, restaurant)
+        val inside = restaurantRouteProgress(GeoPoint(-0.000089, 0.0), route, restaurant)
+
+        assertFalse(outside.instruction?.text.orEmpty().contains("mapped path"))
+        assertTrue(inside.instruction?.text.orEmpty().contains("mapped path"))
+        assertFalse(inside.hasArrived)
+    }
     @Test fun arrivalAlertStartsWithinFiveMetersOfTheRestaurant() {
         val restaurant = GeoPoint(0.0, 0.0)
         val route = RoutePlan(listOf(GeoPoint(-0.001, 0.0), restaurant), emptyList(), 111.0, 90.0)

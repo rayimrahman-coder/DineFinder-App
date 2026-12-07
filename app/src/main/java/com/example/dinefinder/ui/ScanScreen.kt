@@ -85,7 +85,8 @@ fun ScanScreen(
     }
     val validHeading = heading?.takeIf { it.isFinite() }
     val progress = if (position != null && route != null) restaurantRouteProgress(position, route, destination?.location) else null
-    val pathEndsNearby = position != null && route != null && progress?.hasArrived == false && nearestRouteProgress(position, route).hasArrived
+    val pathEndsNearby = position != null && route != null && progress?.hasArrived == false &&
+        nearestRouteProgress(position, route, arrivalThreshold = MAPPED_PATH_END_RADIUS_METERS).hasArrived
     LaunchedEffect(progress?.hasArrived) { if (progress?.hasArrived == true) directionsVisible = false }
     val retry = { cameraAttempt++; cameraError = null; onRetry() }
     val problems = listOfNotNull(error, locationError, headingError.takeIf { cameraShown }, cameraError.takeIf { cameraShown }).distinct()
