@@ -267,7 +267,7 @@ class MainActivity : ComponentActivity() {
                                 name = preferences.userName(email)
                                 screen = AppScreen.SIGN_IN
                             },
-                            modifier = Modifier.padding(paddingValues),
+                            contentPadding = paddingValues,
                             photoPath = photoPath
                         )
                     }
@@ -592,12 +592,10 @@ private fun RestaurantOrbit(photoPath: String?, onProfile: () -> Unit, modifier:
 private fun ProfileScreen(
     email: String, name: String,
     onSettings: () -> Unit, onHelp: () -> Unit, onLogout: () -> Unit,
-    modifier: Modifier = Modifier, photoPath: String? = null,
+    contentPadding: PaddingValues, photoPath: String? = null,
 ) {
-    Box(modifier) {
-        com.example.dinefinder.ui.ProfileScreen(name, email,
-            email == "guest@dinefinder.local", onSettings, onHelp, onLogout, photoPath)
-    }
+    com.example.dinefinder.ui.ProfileScreen(name, email,
+        email == "guest@dinefinder.local", onSettings, onHelp, onLogout, photoPath, contentPadding)
 }
 
 @Preview(showBackground = true)

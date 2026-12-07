@@ -74,6 +74,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -385,13 +388,31 @@ fun ProfileScreen(
     onHelp: () -> Unit,
     onLogout: () -> Unit,
     photoPath: String? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val colors = MaterialTheme.colorScheme
     val panelShape = RoundedCornerShape(24.dp)
-    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
+    val backdrop = lerp(colors.background, colors.primaryContainer, 0.25f)
+    Surface(modifier = Modifier.fillMaxSize(), color = backdrop) {
         Box(contentAlignment = Alignment.TopCenter) {
+            Image(
+                painter = painterResource(R.drawable.home_restaurant_building),
+                contentDescription = null,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                alpha = if (colors.background.luminance() < 0.5f) 0.16f else 0.50f,
+            )
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(
+                        0f to backdrop,
+                        0.40f to backdrop.copy(alpha = 0.9f),
+                        0.88f to Color.Transparent,
+                    ),
+                ),
+            )
             LazyColumn(
-                modifier = Modifier.widthIn(max = 540.dp).fillMaxSize(),
+                modifier = Modifier.padding(contentPadding).widthIn(max = 540.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -399,13 +420,13 @@ fun ProfileScreen(
                     Column(
                         modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(30.dp))
-                            .background(Brush.linearGradient(listOf(Color(0xFF143B2B), DiscoveryGreen)))
+                            .background(colors.surface)
                             .padding(horizontal = 20.dp, vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
-                            modifier = Modifier.background(Color(0xFFCAEBDD), CircleShape).padding(4.dp),
+                            modifier = Modifier.background(colors.primaryContainer, CircleShape).padding(4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             UserProfileAvatar(photoPath, size = 88.dp)
@@ -413,7 +434,7 @@ fun ProfileScreen(
                         Text(
                             displayName.ifBlank { "Guest" },
                             modifier = Modifier.semantics { heading() },
-                            color = Color.White,
+                            color = colors.onSurface,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
@@ -421,7 +442,7 @@ fun ProfileScreen(
                         Text(
                             if (isGuest) "Guest profile" else (email ?: "DineFinder member"),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFCAEBDD),
+                            color = colors.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
                     }
