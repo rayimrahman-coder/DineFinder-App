@@ -34,6 +34,7 @@ internal fun WalkingNavigationPanel(
     onRecalculate: () -> Unit, onDirections: () -> Unit, onEnd: () -> Unit,
     problems: List<String>, onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    miniMap: @Composable () -> Unit,
     demoControls: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -73,13 +74,17 @@ internal fun WalkingNavigationPanel(
         }
         if (!cameraEnabled) {
             Surface(color = DiscoveryMint.copy(alpha = .45f), shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(72.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.DirectionsWalk, null, Modifier.size(40.dp), tint = DiscoveryGreen)
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Camera off · GPS guidance", color = DiscoveryGreen, fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp, lineHeight = 24.sp)
+                        Text("Keep DineFinder open for spoken walking directions.", color = DiscoveryMuted, fontSize = 14.sp, lineHeight = 21.sp)
                     }
-                    Text("Camera off · GPS guidance", color = DiscoveryGreen, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp)
-                    Text("Keep DineFinder open for spoken walking directions.", color = DiscoveryMuted, fontSize = 14.sp, lineHeight = 21.sp)
+                    miniMap()
                 }
             }
         }

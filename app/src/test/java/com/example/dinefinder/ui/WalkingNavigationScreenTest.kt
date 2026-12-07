@@ -55,6 +55,7 @@ class WalkingNavigationScreenTest {
     @Test fun cameraStartsClearAndControlsCanBeSwipedUpAndHiddenAgain() {
         screen(); speechReady()
         compose.onNodeWithText("Swipe up for navigation").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Walking route mini-map", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Current instruction").assertDoesNotExist()
         compose.onNodeWithText("Turn camera off").assertDoesNotExist()
         compose.runOnIdle { assertEquals(true, cameraActive) }
@@ -81,6 +82,7 @@ class WalkingNavigationScreenTest {
         compose.onNodeWithContentDescription("Show navigation controls").performClick()
         compose.onNodeWithText("Turn camera off").performScrollTo().performClick()
         compose.onNodeWithText("Camera off · GPS guidance").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Walking route mini-map", substring = true).performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(false, cameraActive) }
         compose.waitForIdle()
         val view = compose.activity.window.decorView

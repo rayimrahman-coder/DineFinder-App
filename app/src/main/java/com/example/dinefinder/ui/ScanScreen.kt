@@ -129,7 +129,7 @@ fun ScanScreen(
                 cameraAllowed, cameraAttempt, { cameraError = it }, { cameraReady = it }, selectRestaurant,
                 arEnabled, pathEndsNearby, error, searchCompleted, { arStatus = it },
                 { arEnabled = false; arStatus = "Local 3D AR is unavailable. Using the camera compass view." },
-                cameraHeight, selectedId, cameraReady, cameraError, Modifier.fillMaxSize())
+                cameraHeight, selectedId, cameraReady, cameraError, destination?.location, Modifier.fillMaxSize())
             if (route == null) {
                 RestaurantDiscoverySheet(sheet, sheetTop, with(density) { (heightPx - sheetTop).toDp() },
                     cameraHeight >= maxHeight - collapsedHeight - 2.dp,
@@ -141,7 +141,11 @@ fun ScanScreen(
                         WalkingNavigationPanel(navigationCamera, { navigationCamera = !navigationCamera; cameraError = null; cameraReady = false },
                             voiceEnabled, { voiceEnabled = !voiceEnabled }, voice, progress, busy, locationError,
                             arEnabled, arStatus, { arEnabled = !arEnabled; arStatus = null }, isDemo,
-                            onRecalculate, { directionsVisible = true }, onClose, problems, retry) {
+                            onRecalculate, { directionsVisible = true }, onClose, problems, retry,
+                            miniMap = {
+                                WalkingMiniMap(route, position, destination?.location ?: route.points.last(),
+                                    validHeading, minOf(96.dp, maxWidth * 0.31f))
+                            }) {
                             if (isDemo) Surface(color = Color(0xFFFBECCF), shape = RoundedCornerShape(14.dp)) {
                                 Column(Modifier.padding(12.dp)) {
                                     Text("SIMULATION · fictional route", fontSize = 11.sp)
@@ -207,9 +211,10 @@ private fun ScanCameraScene(
     selectedId: String?,
     cameraReady: Boolean,
     cameraError: String?,
+    destination: GeoPoint?,
     modifier: Modifier,
 ) {
-    Box(
+    BoxWithConstraints(
         modifier.background(Color(0xFF18332E)),
     ) {
         when {
@@ -222,22 +227,26 @@ private fun ScanCameraScene(
             cameraAllowed -> key(cameraAttempt) { CameraPreview(Modifier.fillMaxSize(), onCameraError, onCameraReady) }
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .08f), Color.Transparent, Color.Black.copy(alpha = .22f)))))
+        val miniMapSize = minOf(96.dp, maxWidth * 0.31f, maxHeight * 0.32f)
         Box(Modifier.fillMaxWidth().height(markerAreaHeight).clipToBounds()) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = Color.White.copy(alpha = .94f), shape = CircleShape) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(7.dp).background(if (cameraReady) DiscoveryGreen else DiscoveryMuted, CircleShape))
-                        Text(when { isDemo -> "Demo camera"; arEnabled && route != null -> "3D AR"; cameraError != null -> "Camera unavailable"; !cameraAllowed -> "Camera off"; cameraReady -> "Camera live"; else -> "Camera starting" },
-                            color = DiscoveryInk, fontSize = 12.sp)
+            Row(
+                Modifier.fillMaxWidth().padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(color = Color.White.copy(alpha = .94f), shape = CircleShape) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Box(Modifier.size(7.dp).background(if (cameraReady) DiscoveryGreen else DiscoveryMuted, CircleShape))
+                            Text(when { isDemo -> "Demo camera"; arEnabled && route != null -> "3D AR"; cameraError != null -> "Camera unavailable"; !cameraAllowed -> "Camera off"; cameraReady -> "Camera live"; else -> "Camera starting" },
+                                color = DiscoveryInk, fontSize = 12.sp)
+                        }
                     }
+                    if (route != null) CameraHeading(heading)
                 }
-                Spacer(Modifier.weight(1f))
-                Surface(color = Color.White.copy(alpha = .92f), shape = CircleShape) {
-                    Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Default.Navigation, null, tint = Color(0xFFD6554B), modifier = Modifier.size(17.dp).graphicsLayer { rotationZ = -(heading ?: 0.0).toFloat() })
-                        Text(heading?.let { "${it.toInt()}°" } ?: "—", color = DiscoveryInk, fontSize = 12.sp)
-                    }
-                }
+                if (route == null) CameraHeading(heading)
+                else WalkingMiniMap(route, position, destination ?: route.points.last(), heading, miniMapSize,
+                    Modifier.padding(start = 8.dp))
             }
             if (position != null && heading != null && route == null) DiscoveryMarkers(position, heading, restaurants, selectedId, markerAreaHeight, busy, onSelect)
         }
@@ -289,13 +298,24 @@ private fun ScanCameraScene(
             }
         }
         if (progress != null) Surface(
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 62.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = miniMapSize + 40.dp),
             color = Color.Black.copy(alpha = .6f), shape = RoundedCornerShape(20.dp),
         ) {
             Text("${scanDistance(progress.remainingMeters)} remaining", Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                 color = Color.White, style = MaterialTheme.typography.titleMedium)
         }
 
+    }
+}
+
+@Composable
+private fun CameraHeading(heading: Double?) {
+    Surface(color = Color.White.copy(alpha = .92f), shape = CircleShape) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Icon(Icons.Default.Navigation, null, tint = Color(0xFFD6554B),
+                modifier = Modifier.size(17.dp).graphicsLayer { rotationZ = -(heading ?: 0.0).toFloat() })
+            Text(heading?.let { "${it.toInt()}°" } ?: "—", color = DiscoveryInk, fontSize = 12.sp)
+        }
     }
 }
 
