@@ -25,7 +25,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,10 +37,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,6 +87,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -239,7 +243,7 @@ class MainActivity : ComponentActivity() {
                                 if (appViewModel.state.account == null) appViewModel.enterGuest()
                                 appViewModel.requestScan()
                             },
-                            modifier = Modifier.padding(paddingValues)
+                            contentPadding = paddingValues
                         )
                     }
 
@@ -369,26 +373,39 @@ private fun MainScaffold(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .navigationBarsPadding()
-                    .padding(top = 10.dp, bottom = 9.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            Box(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                BottomTab(
-                    label = "Home",
-                    icon = Icons.Default.Home,
-                    selected = selectedTab == AppScreen.HOME,
-                    onClick = onHome
-                )
-                BottomTab(
-                    label = "Profile",
-                    icon = Icons.Default.Person,
-                    selected = selectedTab == AppScreen.PROFILE,
-                    onClick = onProfile
-                )
+                val colors = MaterialTheme.colorScheme
+                Surface(
+                    modifier = Modifier.widthIn(max = 288.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.outlineVariant),
+                    shadowElevation = 8.dp,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().selectableGroup().padding(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        BottomTab(
+                            label = "Home",
+                            icon = Icons.Default.Home,
+                            selected = selectedTab == AppScreen.HOME,
+                            onClick = onHome,
+                            modifier = Modifier.weight(1f),
+                        )
+                        BottomTab(
+                            label = "Profile",
+                            icon = Icons.Default.Person,
+                            selected = selectedTab == AppScreen.PROFILE,
+                            onClick = onProfile,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         },
         content = content
@@ -400,26 +417,28 @@ private fun BottomTab(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val foreground = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+    val shape = RoundedCornerShape(23.dp)
     Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 26.dp, vertical = 3.dp),
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) colors.primaryContainer else Color.Transparent)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(21.dp)
-        )
+        Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(22.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelMedium,
+            color = foreground,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -430,9 +449,9 @@ private fun HomeScreen(
     photoPath: String?,
     onProfile: () -> Unit,
     onScan: () -> Unit,
-    modifier: Modifier = Modifier
+    contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Image(
             painter = painterResource(R.drawable.home_restaurant_building),
             contentDescription = null,
@@ -443,6 +462,7 @@ private fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(contentPadding)
                 .padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 18.dp),
             horizontalAlignment = Alignment.Start
         ) {
