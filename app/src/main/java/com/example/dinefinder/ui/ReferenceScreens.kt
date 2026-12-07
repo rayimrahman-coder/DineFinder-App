@@ -69,7 +69,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -392,22 +391,24 @@ fun ProfileScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val panelShape = RoundedCornerShape(24.dp)
-    val backdrop = lerp(colors.background, colors.primaryContainer, 0.25f)
-    Surface(modifier = Modifier.fillMaxSize(), color = backdrop) {
+    val headerTint = lerp(colors.background, colors.primaryContainer, 0.55f)
+    Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
         Box(contentAlignment = Alignment.TopCenter) {
             Image(
                 painter = painterResource(R.drawable.home_restaurant_building),
                 contentDescription = null,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
-                alpha = if (colors.background.luminance() < 0.5f) 0.16f else 0.50f,
+                alignment = Alignment.BottomCenter,
+                alpha = if (colors.background.luminance() < 0.5f) 0.18f else 0.58f,
             )
             Box(
                 Modifier.matchParentSize().background(
                     Brush.verticalGradient(
-                        0f to backdrop,
-                        0.40f to backdrop.copy(alpha = 0.9f),
-                        0.88f to Color.Transparent,
+                        0f to headerTint,
+                        0.32f to colors.background,
+                        0.60f to colors.background.copy(alpha = 0.52f),
+                        1f to colors.background.copy(alpha = 0f),
                     ),
                 ),
             )
@@ -418,17 +419,20 @@ fun ProfileScreen(
             ) {
                 item {
                     Column(
-                        modifier = Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(30.dp))
-                            .background(colors.surface)
-                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
-                            modifier = Modifier.background(colors.primaryContainer, CircleShape).padding(4.dp),
+                            modifier = Modifier.size(124.dp),
                             contentAlignment = Alignment.Center,
                         ) {
+                            Canvas(Modifier.matchParentSize()) {
+                                drawCircle(colors.primary.copy(alpha = 0.14f), radius = size.minDimension * 0.49f,
+                                    style = Stroke(1.dp.toPx()))
+                                drawCircle(colors.primary.copy(alpha = 0.24f), radius = size.minDimension * 0.42f,
+                                    style = Stroke(1.dp.toPx()))
+                            }
                             UserProfileAvatar(photoPath, size = 88.dp)
                         }
                         Text(
