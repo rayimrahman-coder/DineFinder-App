@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -135,14 +136,47 @@ internal fun RestaurantProfileScreen(
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 8.dp) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                        Button(onClick = onNavigate, enabled = !busy, shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = DiscoveryGreen, contentColor = Color.White),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                            if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = DiscoveryGreen, strokeWidth = 2.dp)
-                            else Icon(Icons.Default.NearMe, null, Modifier.size(22.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(if (busy) "Finding walking route…" else "Start walking navigation", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Button(
+                        onClick = onNavigate,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                            .heightIn(min = 64.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ProfileHero,
+                            contentColor = Color.White,
+                            disabledContainerColor = DiscoveryMint,
+                            disabledContentColor = ProfileHero,
+                        ),
+                    ) {
+                        Box(
+                            modifier = Modifier.size(40.dp).background(
+                                if (busy) Color.White else DiscoveryMint,
+                                RoundedCornerShape(12.dp),
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (busy) {
+                                CircularProgressIndicator(Modifier.size(20.dp), color = ProfileHero, strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(24.dp), tint = ProfileHero)
+                            }
+                        }
+                        Text(
+                            if (busy) "Finding walking route…" else "Start walking navigation",
+                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        if (!busy) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = ProfileHeroMuted,
+                            )
                         }
                     }
                 }
