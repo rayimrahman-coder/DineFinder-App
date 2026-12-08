@@ -36,7 +36,7 @@ class WalkingNavigationScreenTest {
         RouteInstruction(corner, "Turn right onto Dining Lane", 280.0),
         RouteInstruction(end, "Arrive at Campus Cafe", 0.0)), 470.0, 360.0, isDemo = true)
     private var position by mutableStateOf(origin)
-    private var heading by mutableStateOf(0.0)
+    private var heading by mutableStateOf<Double?>(0.0)
     private var cameraActive: Boolean? = null
     private fun screen() {
         compose.setContent { MaterialTheme {
@@ -75,6 +75,14 @@ class WalkingNavigationScreenTest {
         compose.onNodeWithContentDescription("Show navigation controls").performClick()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("Swipe up for navigation").assertIsDisplayed()
+    }
+    @Test fun miniMapFollowsCompassAndFallsBackToNorthUpWhenHeadingIsMissing() {
+        screen()
+        compose.onNodeWithContentDescription("Walking route mini-map, heading up", substring = true).assertIsDisplayed()
+        compose.runOnIdle { heading = 90.0 }
+        compose.onNodeWithContentDescription("Walking route mini-map, heading up", substring = true).assertIsDisplayed()
+        compose.runOnIdle { heading = null }
+        compose.onNodeWithContentDescription("Walking route mini-map, north up", substring = true).assertIsDisplayed()
     }
     @Test fun cameraCanTurnOffAndOnWithoutChangingRouteOrLosingWrittenDirections() {
         screen()

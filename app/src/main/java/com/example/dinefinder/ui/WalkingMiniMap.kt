@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -63,18 +64,23 @@ internal fun WalkingMiniMap(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val locationBlue = Color(0xFF176DE2)
+    val facing = heading?.takeIf { it.isFinite() }?.let { (it % 360).toFloat() }
+    val orientation = if (facing == null) "north up" else "heading up"
+    val counterRotation = facing ?: 0f
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             modifier = Modifier.size(diameter).semantics {
-                contentDescription = if (position == null) "Walking route mini-map, north up, waiting for GPS"
-                    else "Walking route mini-map, north up, showing current position and destination"
+                contentDescription = if (position == null) "Walking route mini-map, $orientation, waiting for GPS"
+                    else "Walking route mini-map, $orientation, showing current position and destination"
             },
             shape = CircleShape,
             color = Color(0xFFEAF2EB),
             border = BorderStroke(2.dp, Color.White),
             shadowElevation = 4.dp,
         ) {
-            Box(Modifier.size(diameter).clip(CircleShape)) {
+            Box(
+                Modifier.size(diameter).clip(CircleShape).graphicsLayer { rotationZ = -counterRotation },
+            ) {
                 if (!route.isDemo) {
                     val zoom = floor(log2(1 / viewport.span)).toInt().coerceIn(0, 19)
                     val tileCount = 1 shl zoom
@@ -121,7 +127,11 @@ internal fun WalkingMiniMap(
                 val pin = viewport.offset(viewport.destination)
                 Icon(
                     Icons.Default.LocationOn, null, tint = DiscoveryGreen,
-                    modifier = Modifier.offset(diameter * pin.x - 8.dp, diameter * pin.y - 14.dp).size(16.dp),
+                    modifier = Modifier.offset(diameter * pin.x - 8.dp, diameter * pin.y - 14.dp)
+                        .size(16.dp).graphicsLayer {
+                            transformOrigin = TransformOrigin(0.5f, 0.875f)
+                            rotationZ = counterRotation
+                        },
                 )
                 viewport.position?.let { point ->
                     val offset = viewport.offset(point)
@@ -130,13 +140,17 @@ internal fun WalkingMiniMap(
                             .size(12.dp).background(Color.White, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (heading == null) Box(Modifier.size(8.dp).background(locationBlue, CircleShape))
+                        if (facing == null) Box(Modifier.size(8.dp).background(locationBlue, CircleShape))
                         else Icon(Icons.Default.Navigation, null, tint = locationBlue,
-                            modifier = Modifier.size(10.dp).graphicsLayer { rotationZ = heading.toFloat() })
+                            modifier = Modifier.size(10.dp).graphicsLayer { rotationZ = counterRotation })
                     }
                 }
-                Text("N", Modifier.align(Alignment.TopCenter).padding(top = 3.dp),
-                    fontSize = 9.sp, lineHeight = 10.sp, color = DiscoveryInk)
+                Text(
+                    "N",
+                    Modifier.align(Alignment.TopCenter).padding(top = 4.dp)
+                        .graphicsLayer { rotationZ = counterRotation },
+                    fontSize = 9.sp, lineHeight = 10.sp, color = DiscoveryInk,
+                )
             }
         }
         if (!route.isDemo) {
