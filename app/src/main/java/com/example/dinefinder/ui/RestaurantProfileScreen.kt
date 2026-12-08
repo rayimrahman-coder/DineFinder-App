@@ -1,6 +1,8 @@
 package com.example.dinefinder.ui
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -18,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -55,6 +58,8 @@ internal fun RestaurantProfileScreen(
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
     var saved by remember(restaurant.id) { mutableStateOf(preferences.getBoolean(restaurant.id, false)) }
+    val infoEntrance = remember(restaurant.id) { Animatable(0f) }
+    LaunchedEffect(infoEntrance) { infoEntrance.animateTo(1f, tween(durationMillis = 300)) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize().testTag("restaurant_profile"), color = ProfileBackground, contentColor = DiscoveryInk) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -86,53 +91,64 @@ internal fun RestaurantProfileScreen(
                         }
                     }
                     if (details != null) RestaurantProfilePhoto(restaurant.name, details.photoUrl, imageLoader ?: context.imageLoader)
-                    Surface(shape = RoundedCornerShape(24.dp), color = ProfileHero, contentColor = Color.White) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(
-                                restaurant.name,
-                                modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            distance?.takeIf { it.isFinite() && it >= 0 }?.let {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(20.dp), tint = ProfileHeroMuted)
-                                    Text("${scanDistance(it)} away", color = ProfileHeroMuted, style = MaterialTheme.typography.bodyMedium)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().graphicsLayer {
+                            alpha = infoEntrance.value
+                            translationY = (1f - infoEntrance.value) * 12.dp.toPx()
+                        },
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Surface(shape = RoundedCornerShape(24.dp), color = Color.White, contentColor = DiscoveryInk) {
+                            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    restaurant.name,
+                                    modifier = Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                distance?.takeIf { it.isFinite() && it >= 0 }?.let {
+                                    Surface(color = DiscoveryMint, contentColor = DiscoveryGreen, shape = CircleShape) {
+                                        Row(
+                                            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(18.dp))
+                                            Text("${scanDistance(it)} away", style = MaterialTheme.typography.bodyMedium)
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
-                    Surface(shape = RoundedCornerShape(20.dp), color = Color.White, contentColor = DiscoveryInk) {
-                        Row(
-                            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            ProfileStat(
-                                "Cuisine",
-                                restaurant.cuisine.ifBlank { "Not provided" },
-                                Icons.Default.Restaurant,
-                                Modifier.weight(1f),
-                            )
-                            VerticalDivider(Modifier.padding(vertical = 16.dp), color = DiscoveryBorder)
-                            ProfileStat(
-                                "Rating",
-                                if (restaurant.rating > 0) String.format(java.util.Locale.getDefault(), "%.1f / 5", restaurant.rating) else "Not rated",
-                                Icons.Default.Star,
-                                Modifier.weight(1f),
-                            )
+                        Surface(shape = RoundedCornerShape(20.dp), color = Color.White, contentColor = DiscoveryInk) {
+                            Row(
+                                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                ProfileStat(
+                                    "Cuisine",
+                                    restaurant.cuisine.ifBlank { "Not provided" },
+                                    Icons.Default.Restaurant,
+                                    Modifier.weight(1f),
+                                )
+                                VerticalDivider(Modifier.padding(vertical = 16.dp), color = DiscoveryBorder)
+                                ProfileStat(
+                                    "Rating",
+                                    if (restaurant.rating > 0) String.format(java.util.Locale.getDefault(), "%.1f / 5", restaurant.rating) else "Not rated",
+                                    Icons.Default.Star,
+                                    Modifier.weight(1f),
+                                )
+                            }
                         }
-                    }
-                    if (restaurant.description.isNotBlank()) ProfileInfoCard("About this place") {
-                        Text(restaurant.description, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    ProfileInfoCard("Location", Icons.Default.LocationOn) {
-                        Text(restaurant.address.ifBlank { "Address not provided" }, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if (restaurant.openingHours.isNotBlank()) ProfileInfoCard("Opening hours", Icons.Default.Schedule) {
-                        OpeningHoursSchedule(restaurant.openingHours)
+                        if (restaurant.description.isNotBlank()) ProfileInfoCard("About this place") {
+                            Text(restaurant.description, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        ProfileInfoCard("Location", Icons.Default.LocationOn) {
+                            Text(restaurant.address.ifBlank { "Address not provided" }, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        if (restaurant.openingHours.isNotBlank()) ProfileInfoCard("Opening hours", Icons.Default.Schedule) {
+                            OpeningHoursSchedule(restaurant.openingHours)
+                        }
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 8.dp) {
