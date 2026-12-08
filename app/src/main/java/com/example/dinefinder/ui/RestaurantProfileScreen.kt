@@ -1,7 +1,10 @@
 package com.example.dinefinder.ui
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -58,9 +61,9 @@ internal fun RestaurantProfileScreen(
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
     var saved by remember(restaurant.id) { mutableStateOf(preferences.getBoolean(restaurant.id, false)) }
-    val infoEntrance = remember(restaurant.id) { Animatable(0f) }
-    LaunchedEffect(infoEntrance) { infoEntrance.animateTo(1f, tween(durationMillis = 300)) }
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val entrance = remember(restaurant.id) { MutableTransitionState(false).apply { targetState = true } }
+        val transition = rememberTransition(entrance, label = "Restaurant details entrance")
         Surface(Modifier.fillMaxSize().testTag("restaurant_profile"), color = ProfileBackground, contentColor = DiscoveryInk) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -92,13 +95,15 @@ internal fun RestaurantProfileScreen(
                     }
                     if (details != null) RestaurantProfilePhoto(restaurant.name, details.photoUrl, imageLoader ?: context.imageLoader)
                     Column(
-                        modifier = Modifier.fillMaxWidth().graphicsLayer {
-                            alpha = infoEntrance.value
-                            translationY = (1f - infoEntrance.value) * 12.dp.toPx()
-                        },
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Surface(shape = RoundedCornerShape(24.dp), color = Color.White, contentColor = DiscoveryInk) {
+                        Surface(
+                            modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 75),
+                            shape = RoundedCornerShape(24.dp),
+                            color = Color.White,
+                            contentColor = DiscoveryInk,
+                        ) {
                             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text(
                                     restaurant.name,
@@ -120,7 +125,12 @@ internal fun RestaurantProfileScreen(
                                 }
                             }
                         }
-                        Surface(shape = RoundedCornerShape(20.dp), color = Color.White, contentColor = DiscoveryInk) {
+                        Surface(
+                            modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 155),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            contentColor = DiscoveryInk,
+                        ) {
                             Row(
                                 Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -140,13 +150,21 @@ internal fun RestaurantProfileScreen(
                                 )
                             }
                         }
-                        if (restaurant.description.isNotBlank()) ProfileInfoCard("About this place") {
+                        if (restaurant.description.isNotBlank()) ProfileInfoCard(
+                            "About this place", modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 235),
+                        ) {
                             Text(restaurant.description, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
                         }
-                        ProfileInfoCard("Location", Icons.Default.LocationOn) {
+                        ProfileInfoCard(
+                            "Location", Icons.Default.LocationOn,
+                            modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 315),
+                        ) {
                             Text(restaurant.address.ifBlank { "Address not provided" }, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
                         }
-                        if (restaurant.openingHours.isNotBlank()) ProfileInfoCard("Opening hours", Icons.Default.Schedule) {
+                        if (restaurant.openingHours.isNotBlank()) ProfileInfoCard(
+                            "Opening hours", Icons.Default.Schedule,
+                            modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 395),
+                        ) {
                             OpeningHoursSchedule(restaurant.openingHours)
                         }
                     }
@@ -198,6 +216,18 @@ internal fun RestaurantProfileScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Modifier.restaurantInfoEntrance(transition: Transition<Boolean>, delayMillis: Int): Modifier {
+    val fraction = transition.animateFloat(
+        transitionSpec = { tween(durationMillis = 360, delayMillis = delayMillis) },
+        label = "Section reveal",
+    ) { visible -> if (visible) 1f else 0f }
+    return graphicsLayer {
+        alpha = fraction.value
+        translationY = (1f - fraction.value) * 18.dp.toPx()
     }
 }
 
@@ -263,8 +293,10 @@ private fun ProfileStat(label: String, value: String, icon: ImageVector, modifie
 }
 
 @Composable
-private fun ProfileInfoCard(title: String, icon: ImageVector? = null, content: @Composable () -> Unit) {
-    Surface(shape = RoundedCornerShape(20.dp), color = Color.White, contentColor = DiscoveryInk) {
+private fun ProfileInfoCard(
+    title: String, icon: ImageVector? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit,
+) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(20.dp), color = Color.White, contentColor = DiscoveryInk) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (icon != null) {
