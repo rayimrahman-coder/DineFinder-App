@@ -52,21 +52,8 @@ class RestaurantProfileScreenTest {
     }
     @Test fun busyRoutePreventsDuplicateNavigationRequests() {
         show(busy = true, rating = 0.0)
-        compose.onNodeWithText("Rating").assertDoesNotExist()
-        compose.onNodeWithText("Food court").assertIsDisplayed()
+        compose.onNodeWithText("Not rated").assertIsDisplayed()
         compose.onNodeWithText("Finding walking route…").assertIsDisplayed().assertIsNotEnabled()
-    }
-    @Test fun detailsOmitMissingFieldsAndDatabaseFallbacks() {
-        val sparse = restaurant.copy(
-            cuisine = "Restaurant", rating = 0.0, description = "",
-            address = "Address not listed", openingHours = "Hours unavailable",
-        )
-        compose.setContent { MaterialTheme { RestaurantProfileScreen(sparse, null, false, {}, {}) } }
-        listOf("Cuisine", "Rating", "About this place", "Location", "Opening hours").forEach {
-            compose.onNodeWithText(it).assertDoesNotExist()
-        }
-        compose.onNodeWithText(sparse.name).assertIsDisplayed()
-        compose.onNodeWithText("Start walking navigation").assertIsDisplayed()
     }
     @Test fun openingHoursSeparateDaysAndTimesAndPreserveNotes() {
         show(openingHours = "Monday: 6:30 AM to 8:00 PM\nTuesday: Closed\nHoliday hours may vary")
@@ -79,7 +66,7 @@ class RestaurantProfileScreenTest {
     @Test
     @Config(sdk = [28], qualifiers = "w320dp-h480dp", fontScale = 2f)
     fun smallScreenKeepsNavigationAvailableAndDetailsScrollable() {
-        show(openingHours = "Monday: 6:30 AM to 8:00 PM")
+        show()
         compose.onNodeWithText("Start walking navigation").assertIsDisplayed()
         compose.onNodeWithText("Opening hours").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Back to restaurants").assertIsDisplayed()

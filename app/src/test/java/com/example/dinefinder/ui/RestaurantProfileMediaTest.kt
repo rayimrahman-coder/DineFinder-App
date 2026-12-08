@@ -69,11 +69,10 @@ class RestaurantProfileMediaTest {
         compose.onNodeWithTag("review_web_content").assertDoesNotExist()
         compose.runOnIdle { assertNull(shadowOf(compose.activity).nextStartedActivity) }
     }
-    @Test fun missingPhotoLeavesNoPlaceholder() {
+    @Test fun missingPhotoShowsFallback() {
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {},
             details=RestaurantProfileDetails(reviewCount=12)) } }
-        compose.onNodeWithText("Photo not available").assertDoesNotExist()
-        compose.onNodeWithTag("restaurant_photo").assertDoesNotExist()
+        compose.onNodeWithText("Photo not available").assertIsDisplayed()
         compose.onNodeWithText("12 reviews").assertDoesNotExist()
         compose.onNodeWithText("No written reviews available yet").assertDoesNotExist()
     }
