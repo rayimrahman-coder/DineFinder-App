@@ -58,6 +58,16 @@ internal fun RestaurantProfileScreen(
     onRetryDetails: () -> Unit = {},
     imageLoader: ImageLoader? = null,
 ) {
+    val cuisine = restaurant.cuisine.trim().takeUnless { it.isEmpty() || it.equals("Restaurant", ignoreCase = true) }
+    val rating = restaurant.rating.takeIf { it > 0 }
+    val address = restaurant.address.trim().takeUnless {
+        it.isEmpty() || it.equals("Address not listed", ignoreCase = true) ||
+            it.equals("Address not provided", ignoreCase = true)
+    }
+    val openingHours = restaurant.openingHours.trim().takeUnless {
+        it.isEmpty() || it.equals("Hours unavailable", ignoreCase = true) ||
+            it.equals("Check opening hours with the restaurant", ignoreCase = true)
+    }
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
     var saved by remember(restaurant.id) { mutableStateOf(preferences.getBoolean(restaurant.id, false)) }
@@ -93,7 +103,9 @@ internal fun RestaurantProfileScreen(
                             }
                         }
                     }
-                    if (details != null) RestaurantProfilePhoto(restaurant.name, details.photoUrl, imageLoader ?: context.imageLoader)
+                    details?.photoUrl?.takeIf { it.isNotBlank() }?.let { photoUrl ->
+                        RestaurantProfilePhoto(restaurant.name, photoUrl, imageLoader ?: context.imageLoader)
+                    }
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -125,29 +137,32 @@ internal fun RestaurantProfileScreen(
                                 }
                             }
                         }
-                        Surface(
-                            modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 155),
-                            shape = RoundedCornerShape(20.dp),
-                            color = Color.White,
-                            contentColor = DiscoveryInk,
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        if (cuisine != null || rating != null) {
+                            Surface(
+                                modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 155),
+                                shape = RoundedCornerShape(20.dp),
+                                color = Color.White,
+                                contentColor = DiscoveryInk,
                             ) {
-                                ProfileStat(
-                                    "Cuisine",
-                                    restaurant.cuisine.ifBlank { "Not provided" },
-                                    Icons.Default.Restaurant,
-                                    Modifier.weight(1f),
-                                )
-                                VerticalDivider(Modifier.padding(vertical = 16.dp), color = DiscoveryBorder)
-                                ProfileStat(
-                                    "Rating",
-                                    if (restaurant.rating > 0) String.format(java.util.Locale.getDefault(), "%.1f / 5", restaurant.rating) else "Not rated",
-                                    Icons.Default.Star,
-                                    Modifier.weight(1f),
-                                )
+                                Row(
+                                    Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    if (cuisine != null) {
+                                        ProfileStat("Cuisine", cuisine, Icons.Default.Restaurant, Modifier.weight(1f))
+                                    }
+                                    if (cuisine != null && rating != null) {
+                                        VerticalDivider(Modifier.padding(vertical = 16.dp), color = DiscoveryBorder)
+                                    }
+                                    if (rating != null) {
+                                        ProfileStat(
+                                            "Rating",
+                                            String.format(java.util.Locale.getDefault(), "%.1f / 5", rating),
+                                            Icons.Default.Star,
+                                            Modifier.weight(1f),
+                                        )
+                                    }
+                                }
                             }
                         }
                         if (restaurant.description.isNotBlank()) ProfileInfoCard(
@@ -155,17 +170,17 @@ internal fun RestaurantProfileScreen(
                         ) {
                             Text(restaurant.description, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
                         }
-                        ProfileInfoCard(
+                        if (address != null) ProfileInfoCard(
                             "Location", Icons.Default.LocationOn,
                             modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 315),
                         ) {
-                            Text(restaurant.address.ifBlank { "Address not provided" }, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
+                            Text(address, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
                         }
-                        if (restaurant.openingHours.isNotBlank()) ProfileInfoCard(
+                        if (openingHours != null) ProfileInfoCard(
                             "Opening hours", Icons.Default.Schedule,
                             modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 395),
                         ) {
-                            OpeningHoursSchedule(restaurant.openingHours)
+                            OpeningHoursSchedule(openingHours)
                         }
                     }
                 }
