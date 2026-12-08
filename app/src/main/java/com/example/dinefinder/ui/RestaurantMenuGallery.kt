@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -62,11 +64,6 @@ internal fun RestaurantMenuGallery(
     scrollState: LazyListState,
     onSelect: (String) -> Unit,
 ) {
-    Text(
-        if (urls.size == 1) "1 page" else "${urls.size} pages",
-        color = DiscoveryMuted,
-        style = MaterialTheme.typography.labelLarge,
-    )
     LazyRow(
         modifier = Modifier.fillMaxWidth().testTag("restaurant_menu_gallery"),
         state = scrollState,
@@ -83,20 +80,19 @@ internal fun RestaurantMenuGallery(
                 color = Color.White,
                 contentColor = DiscoveryInk,
             ) {
-                Column {
+                Box {
                     MenuImage(
                         url, null, imageLoader,
                         Modifier.fillMaxWidth().height(168.dp)
                             .background(Color(0xFFF1F6F1)).padding(8.dp),
                     )
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Page ${index + 1}", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                        Icon(Icons.Default.OpenInFull, null, tint = DiscoveryGreen, modifier = Modifier.width(16.dp))
-                    }
+                    Icon(
+                        Icons.Default.OpenInFull,
+                        contentDescription = null,
+                        tint = DiscoveryGreen,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                            .size(28.dp).background(Color.White, CircleShape).padding(6.dp),
+                    )
                 }
             }
         }
@@ -117,11 +113,7 @@ internal fun MenuImageViewer(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Menu", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                Text("Page ${selectedIndex + 1} of ${urls.size}", color = DiscoveryMint,
-                    style = MaterialTheme.typography.bodyMedium)
-            }
+            Text("Menu", Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleLarge)
             IconButton(onClick = onClose) {
                 Icon(Icons.Default.Close, "Close menu image", tint = Color.White)
             }
