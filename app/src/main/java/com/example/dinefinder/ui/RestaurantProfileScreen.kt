@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,16 +64,21 @@ internal fun RestaurantProfileScreen(
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
     var saved by remember(restaurant.id) { mutableStateOf(preferences.getBoolean(restaurant.id, false)) }
     val scroll = rememberScrollState()
+    val menuScroll = rememberLazyListState()
+    val menuImageUrls = details?.menuImageUrls.orEmpty()
     var selectedMenuUrl by rememberSaveable(restaurant.id) { mutableStateOf<String?>(null) }
-    val fullMenuUrl = selectedMenuUrl?.takeIf { it in details?.menuImageUrls.orEmpty() }
+    val selectedMenuIndex = menuImageUrls.indexOf(selectedMenuUrl)
     Dialog(
-        onDismissRequest = { if (fullMenuUrl != null) selectedMenuUrl = null else onClose() },
+        onDismissRequest = { if (selectedMenuIndex >= 0) selectedMenuUrl = null else onClose() },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         val entrance = remember(restaurant.id) { MutableTransitionState(false).apply { targetState = true } }
         val transition = rememberTransition(entrance, label = "Restaurant details entrance")
-        if (fullMenuUrl != null) {
-            MenuImageViewer(fullMenuUrl, imageLoader ?: context.imageLoader) { selectedMenuUrl = null }
+        if (selectedMenuIndex >= 0) {
+            MenuImageViewer(
+                menuImageUrls, selectedMenuIndex, imageLoader ?: context.imageLoader,
+                onSelect = { selectedMenuUrl = it }, onClose = { selectedMenuUrl = null },
+            )
             return@Dialog
         }
         Surface(Modifier.fillMaxSize().testTag("restaurant_profile"), color = ProfileBackground, contentColor = DiscoveryInk) {
@@ -178,12 +184,11 @@ internal fun RestaurantProfileScreen(
                         ) {
                             OpeningHoursSchedule(restaurant.openingHours)
                         }
-                        val menuImageUrls = details?.menuImageUrls.orEmpty()
                         if (menuImageUrls.isNotEmpty()) ProfileInfoCard(
                             "Menu", Icons.Default.MenuBook,
                             modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 395),
                         ) {
-                            RestaurantMenuGallery(menuImageUrls, imageLoader ?: context.imageLoader) { selectedMenuUrl = it }
+                            RestaurantMenuGallery(menuImageUrls, imageLoader ?: context.imageLoader, menuScroll) { selectedMenuUrl = it }
                         }
                     }
                 }

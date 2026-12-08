@@ -82,6 +82,13 @@ class RestaurantProfileMediaTest {
         compose.onNodeWithContentDescription("Open menu image 1").assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription("Close menu image").assertIsDisplayed()
         compose.onNodeWithContentDescription("Menu image").assertExists()
+        compose.onNodeWithText("Page 1 of 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous menu page").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Next menu page").performClick()
+        compose.onNodeWithText("Page 2 of 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next menu page").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Previous menu page").performClick()
+        compose.onNodeWithText("Page 1 of 2").assertIsDisplayed()
         compose.onNodeWithContentDescription("Close menu image").performClick()
         compose.onNodeWithContentDescription("Close menu image").assertDoesNotExist()
     }
