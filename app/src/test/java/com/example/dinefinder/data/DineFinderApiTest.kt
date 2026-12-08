@@ -255,6 +255,15 @@ class DineFinderApiTest {
         assertEquals(42, details.scoreCounts[5])
         assertEquals("Fresh lunch and friendly service.", details.reviews.single().text)
     }
+    @Test fun profileMediaPreservesMenuOrderAndSkipsInvalidOrRepeatedLinks() = runBlocking {
+        server.enqueue(json("""{"menu_image_urls":[
+          "https://images.example.test/menu-1.jpg", "http://images.example.test/insecure.jpg",
+          "https://images.example.test/menu-1.jpg", "https://images.example.test/menu-2.jpg", 5]}"""))
+        assertEquals(
+            listOf("https://images.example.test/menu-1.jpg", "https://images.example.test/menu-2.jpg"),
+            api.profileDetails("cafe").menuImageUrls,
+        )
+    }
     @Test fun profileMediaDropsUnsafePhotoLinksAndDoesNotInventMissingReviews() = runBlocking {
         for (url in listOf("http://images.example.test/a.jpg", "javascript:alert(1)", "https://user:password@images.example.test/a.jpg")) {
             server.enqueue(json(JSONObject().put("photo_url", url).put("location_reviews_link", url).toString()))

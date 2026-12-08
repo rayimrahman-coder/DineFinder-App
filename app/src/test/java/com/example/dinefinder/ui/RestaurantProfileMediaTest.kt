@@ -69,6 +69,22 @@ class RestaurantProfileMediaTest {
         compose.onNodeWithTag("review_web_content").assertDoesNotExist()
         compose.runOnIdle { assertNull(shadowOf(compose.activity).nextStartedActivity) }
     }
+    @Test fun menuImagesCanBeOpenedAndClosed() {
+        val menu = details.copy(menuImageUrls = listOf(
+            "https://images.example.test/menu-1.jpg", "https://images.example.test/menu-2.jpg",
+        ))
+        compose.setContent { MaterialTheme {
+            RestaurantProfileScreen(restaurant, 72.0, false, {}, {}, details = menu, imageLoader = loader())
+        } }
+        compose.onNodeWithText("Menu").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("restaurant_menu_gallery").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open menu image 2").assertExists()
+        compose.onNodeWithContentDescription("Open menu image 1").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Close menu image").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Menu image").assertExists()
+        compose.onNodeWithContentDescription("Close menu image").performClick()
+        compose.onNodeWithContentDescription("Close menu image").assertDoesNotExist()
+    }
     @Test fun missingPhotoShowsFallback() {
         compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant,72.0,false,{}, {},
             details=RestaurantProfileDetails(reviewCount=12)) } }

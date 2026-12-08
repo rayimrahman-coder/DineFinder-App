@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,9 +62,19 @@ internal fun RestaurantProfileScreen(
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
     var saved by remember(restaurant.id) { mutableStateOf(preferences.getBoolean(restaurant.id, false)) }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val scroll = rememberScrollState()
+    var selectedMenuUrl by rememberSaveable(restaurant.id) { mutableStateOf<String?>(null) }
+    val fullMenuUrl = selectedMenuUrl?.takeIf { it in details?.menuImageUrls.orEmpty() }
+    Dialog(
+        onDismissRequest = { if (fullMenuUrl != null) selectedMenuUrl = null else onClose() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
         val entrance = remember(restaurant.id) { MutableTransitionState(false).apply { targetState = true } }
         val transition = rememberTransition(entrance, label = "Restaurant details entrance")
+        if (fullMenuUrl != null) {
+            MenuImageViewer(fullMenuUrl, imageLoader ?: context.imageLoader) { selectedMenuUrl = null }
+            return@Dialog
+        }
         Surface(Modifier.fillMaxSize().testTag("restaurant_profile"), color = ProfileBackground, contentColor = DiscoveryInk) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -80,7 +91,7 @@ internal fun RestaurantProfileScreen(
                             if (saved) "Remove from saved restaurants" else "Save restaurant", tint = DiscoveryGreen)
                     }
                 }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp),
+                Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (detailsLoading) {
                         LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
@@ -166,6 +177,13 @@ internal fun RestaurantProfileScreen(
                             modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 395),
                         ) {
                             OpeningHoursSchedule(restaurant.openingHours)
+                        }
+                        val menuImageUrls = details?.menuImageUrls.orEmpty()
+                        if (menuImageUrls.isNotEmpty()) ProfileInfoCard(
+                            "Menu", Icons.Default.MenuBook,
+                            modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 395),
+                        ) {
+                            RestaurantMenuGallery(menuImageUrls, imageLoader ?: context.imageLoader) { selectedMenuUrl = it }
                         }
                     }
                 }

@@ -7,6 +7,7 @@ data class RestaurantProfileDetails(
     val scoreCounts: Map<Int, Int> = emptyMap(),
     val reviews: List<RestaurantReview> = emptyList(),
     val locationReviewsLink: String? = null,
+    val menuImageUrls: List<String> = emptyList(),
 )
 
 data class RestaurantReview(

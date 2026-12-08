@@ -135,10 +135,15 @@ class DineFinderApi(
                 if (text.length > 5000) throw ApiException("The review response is too large.")
                 RestaurantReview(nonempty(row, "id"), string(row, "author") ?: "Diner", rating, text)
             }
-            fun httpsLink(key: String): String? = string(data, key)?.takeIf { it.length <= 4096 }?.toHttpUrlOrNull()
+            fun httpsLink(value: String?): String? = value?.takeIf { it.length <= 4096 }?.toHttpUrlOrNull()
                 ?.takeIf { it.isHttps && it.username.isEmpty() && it.password.isEmpty() }?.toString()
-            RestaurantProfileDetails(httpsLink("photo_url"), count(data.opt("review_count")), breakdown, reviews,
-                locationReviewsLink = httpsLink("location_reviews_link"))
+            val menuImages = data.optJSONArray("menu_image_urls")
+            val menuImageUrls = (0 until minOf(menuImages?.length() ?: 0, 12))
+                .mapNotNull { httpsLink(menuImages?.opt(it) as? String) }.distinct()
+            RestaurantProfileDetails(
+                httpsLink(string(data, "photo_url")), count(data.opt("review_count")), breakdown, reviews,
+                locationReviewsLink = httpsLink(string(data, "location_reviews_link")), menuImageUrls = menuImageUrls,
+            )
         }
     }
 
