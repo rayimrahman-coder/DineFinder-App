@@ -1,0 +1,15 @@
+name: dinefinder_web
+description: DineFinder restaurant discovery and walking navigation for the browser.
+publish_to: none
+version: 1.0.0
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  web: 1.1.1
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/dinefinder_logo.png
+    - assets/home_restaurant_building.webp

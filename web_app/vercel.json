@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo 'Flutter dependencies are restored during the build'",
+  "buildCommand": "bash tool/vercel-build.sh",
+  "outputDirectory": "build/web"
+}
