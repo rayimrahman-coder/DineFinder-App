@@ -21,7 +21,10 @@ external int watch(JSFunction update, JSFunction error);
 @JS('dinefinder.unwatch')
 external void unwatch(int id);
 @JS('dinefinder.startCamera')
-external JSPromise<JSBoolean> startCamera(web.HTMLVideoElement video);
+external JSPromise<JSBoolean> startCamera(
+  web.HTMLVideoElement video,
+  bool compass,
+);
 @JS('dinefinder.stopCamera')
 external void stopCamera();
 @JS('dinefinder.heading')
@@ -121,6 +124,29 @@ Widget networkImage(String url, {required BoxFit fit, String? label}) =>
       errorBuilder: (_, _, _) => const Center(child: Text('Image unavailable')),
     );
 
+web.HTMLVideoElement cameraVideo() => web.HTMLVideoElement()
+  ..autoplay = true
+  ..muted = true
+  ..playsInline = true
+  ..style.width = '100%'
+  ..style.height = '100%'
+  ..style.objectFit = 'cover';
+
+class CameraView extends StatelessWidget {
+  const CameraView(this.video, {super.key});
+  final web.HTMLVideoElement video;
+
+  @override
+  Widget build(BuildContext context) => HtmlElementView.fromTagName(
+    tagName: 'div',
+    onElementCreated: (element) =>
+        (element as web.HTMLDivElement).append(video),
+  );
+}
+
+const cameraError =
+    'Camera unavailable. Allow camera access in your browser’s site settings, then try again. The restaurant list still works.';
+
 class DiscoveryPage extends StatefulWidget {
   const DiscoveryPage({super.key});
 
@@ -135,8 +161,53 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
   bool busy = false;
   bool demo = false;
 
+  late final web.HTMLVideoElement video = cameraVideo();
+  bool cameraActive = false;
+  bool cameraPending = false;
+  String? cameraWarning;
+  int cameraAttempt = 0;
+
+  Future<void> openScanCamera() async {
+    if (cameraActive || cameraPending) return;
+    final attempt = ++cameraAttempt;
+    setState(() {
+      cameraPending = true;
+      cameraWarning = null;
+    });
+    try {
+      final enabled = (await startCamera(video, false).toDart).toDart;
+      if (mounted && attempt == cameraAttempt)
+        setState(() => cameraActive = enabled);
+    } catch (_) {
+      if (mounted && attempt == cameraAttempt)
+        setState(() => cameraWarning = cameraError);
+    } finally {
+      if (mounted && attempt == cameraAttempt)
+        setState(() => cameraPending = false);
+    }
+  }
+
+  void closeScanCamera() {
+    if (cameraActive || cameraPending) stopCamera();
+    ++cameraAttempt;
+    cameraActive = false;
+    cameraPending = false;
+    cameraWarning = null;
+  }
+
+  @override
+  void dispose() {
+    closeScanCamera();
+    super.dispose();
+  }
+
   Future<void> scan(bool useDemo) async {
     if (busy) return;
+    if (useDemo) {
+      closeScanCamera();
+    } else {
+      unawaited(openScanCamera());
+    }
     setState(() {
       busy = true;
       status = useDemo
@@ -151,6 +222,7 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
     } catch (_) {
       if (mounted)
         setState(() {
+          closeScanCamera();
           busy = false;
           status =
               'Location is unavailable. Allow it in your browser or try the demo.';
@@ -177,6 +249,7 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
     } catch (_) {
       if (mounted)
         setState(() {
+          if (restaurants == null) closeScanCamera();
           busy = false;
           status = 'Restaurant search failed. Please try again.';
         });
@@ -223,6 +296,7 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
         appBar: AppBar(
           leading: BackButton(
             onPressed: () => setState(() {
+              closeScanCamera();
               restaurants = null;
               status = null;
             }),
@@ -246,6 +320,35 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
                 ),
                 if (status != null) Text(status!),
                 if (busy) const LinearProgressIndicator(),
+                if (!demo) ...[
+                  if (cameraActive)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: SizedBox(height: 240, child: CameraView(video)),
+                      ),
+                    ),
+                  if (cameraWarning != null)
+                    Semantics(liveRegion: true, child: Text(cameraWarning!)),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: cameraPending
+                          ? null
+                          : cameraActive
+                          ? () => setState(closeScanCamera)
+                          : openScanCamera,
+                      child: Text(
+                        cameraPending
+                            ? 'Waiting for camera permission…'
+                            : cameraActive
+                            ? 'Turn camera off'
+                            : 'Turn camera on',
+                      ),
+                    ),
+                  ),
+                ],
                 if (results.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 16),
@@ -267,15 +370,18 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
                       trailing: Text(
                         metres(restaurant['distance_meters'] as num),
                       ),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DetailsPage(
-                            restaurant: restaurant,
-                            start: position!,
-                            demo: demo,
+                      onTap: () {
+                        setState(closeScanCamera);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DetailsPage(
+                              restaurant: restaurant,
+                              start: position!,
+                              demo: demo,
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 Align(
@@ -1103,12 +1209,7 @@ class NavigationPage extends StatefulWidget {
 
 class _NavigationPageState extends State<NavigationPage> {
   late Point position = widget.start;
-  late final web.HTMLVideoElement video = web.HTMLVideoElement()
-    ..muted = true
-    ..playsInline = true
-    ..style.width = '100%'
-    ..style.height = '100%'
-    ..style.objectFit = 'cover';
+  late final web.HTMLVideoElement video = cameraVideo();
   Timer? headingTimer;
   int? locationWatch;
   bool camera = false;
@@ -1177,7 +1278,7 @@ class _NavigationPageState extends State<NavigationPage> {
       warning = null;
     });
     try {
-      final enabled = (await startCamera(video).toDart).toDart;
+      final enabled = (await startCamera(video, true).toDart).toDart;
       if (!mounted || !enabled) return;
       setState(() => camera = true);
       headingTimer = Timer.periodic(const Duration(milliseconds: 180), (_) {
@@ -1188,7 +1289,7 @@ class _NavigationPageState extends State<NavigationPage> {
       if (mounted)
         setState(
           () => warning =
-              'Camera unavailable. You can still follow written directions.',
+              'Camera unavailable. Allow access in your browser’s site settings, then try again. Written directions are still available.',
         );
     } finally {
       if (mounted) setState(() => changingCamera = false);
@@ -1224,11 +1325,7 @@ class _NavigationPageState extends State<NavigationPage> {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      HtmlElementView.fromTagName(
-                        tagName: 'div',
-                        onElementCreated: (element) =>
-                            (element as web.HTMLDivElement).append(video),
-                      ),
+                      CameraView(video),
                       Positioned(
                         top: 10,
                         right: 10,

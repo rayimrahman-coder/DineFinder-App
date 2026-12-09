@@ -19,18 +19,23 @@
     }),
     watch: (update,error) => navigator.geolocation.watchPosition(fix=>update(serialize(fix)),error,options),
     unwatch: id => navigator.geolocation.clearWatch(id),
-    startCamera: async video => {
+    startCamera: async (video, compass) => {
       const request = ++cameraRequest;
-      // iOS requires the orientation permission prompt to start from a tap.
-      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
-        try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Camera access requires a supported browser on HTTPS.');
       }
-      if (request !== cameraRequest) return false;
-      const next = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+      const pending = navigator.mediaDevices.getUserMedia({
+        video: {facingMode:{ideal:'environment'}}, audio:false,
+      });
+      if (compass && typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+        // Request both permissions from the tap. Never hold camera access behind the compass prompt.
+        try { DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (_) {}
+      }
+      const next = await pending;
       if (request !== cameraRequest) { next.getTracks().forEach(t=>t.stop()); return false; }
+      stream?.getTracks().forEach(t=>t.stop());
       stream = next;
-      video.srcObject = stream;
-      await video.play();
+      video.srcObject = next;
       return true;
     },
     stopCamera: () => {
