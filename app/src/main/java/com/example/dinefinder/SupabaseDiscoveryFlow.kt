@@ -14,6 +14,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -231,10 +233,24 @@ internal fun SupabaseDiscoveryFlow(model: AppViewModel) {
         confirmButton = { TextButton(onClick = model::dismissError) { Text("OK") } },
     )
     state.selected?.let { restaurant ->
-        RestaurantProfileScreen(restaurant, state.position?.let { distanceMeters(it, restaurant.location) },
-            state.routing, { model.select(null) }, { model.navigate(restaurant) },
-            details = state.profileDetails, detailsLoading = state.profileLoading,
-            detailsError = state.profileError, onRetryDetails = model::retryProfile)
+        key(restaurant.id) {
+            var pickMenu by rememberSaveable { mutableStateOf(false) }
+            val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                if (uri != null) model.uploadRestaurantImage(restaurant, uri, pickMenu)
+            }
+            val onAddImage: ((Boolean) -> Unit)? = if (state.account != null && !state.demo) {
+                { menu ->
+                    pickMenu = menu
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            } else null
+            RestaurantProfileScreen(restaurant, state.position?.let { distanceMeters(it, restaurant.location) },
+                state.routing, { model.select(null) }, { model.navigate(restaurant) },
+                details = state.profileDetails, detailsLoading = state.profileLoading,
+                detailsError = state.profileError, onRetryDetails = model::retryProfile,
+                onAddImage = onAddImage, imageUploading = state.uploadingRestaurantId != null,
+                imageUploadMessage = state.restaurantUploadMessage)
+        }
     }
 }
 

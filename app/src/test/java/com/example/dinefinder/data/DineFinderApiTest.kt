@@ -255,6 +255,35 @@ class DineFinderApiTest {
         assertEquals(42, details.scoreCounts[5])
         assertEquals("Fresh lunch and friendly service.", details.reviews.single().text)
     }
+    @Test fun restaurantImageUploadUsesTheSignedInAccountAndScopedStoragePath() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        val restaurant = "10000000-0000-4000-8000-000000000001"
+        val jpeg = byteArrayOf(-1, -40, -1)
+        api.uploadRestaurantImage(Account("Person", "person@example.test", "user-session-token"), restaurant, true, jpeg)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("Bearer user-session-token", request.getHeader("Authorization"))
+        assertEquals("image/jpeg", request.getHeader("Content-Type"))
+        assertTrue(request.path!!.startsWith("/storage/v1/object/restaurant-community-media/$restaurant/menu/"))
+        assertTrue(request.path!!.endsWith(".jpg"))
+        assertArrayEquals(jpeg, request.body.readByteArray())
+    }
+
+    @Test fun profileMediaAddsCommunityMenusAndUsesTheCommunityPhoto() = runBlocking {
+        val id = "10000000-0000-4000-8000-000000000001"
+        val picture = "$id/profile/$id.jpg"
+        val menu = "$id/menu/$id.jpg"
+        server.enqueue(json("""{
+          "photo_url":"https://images.example.test/cafe.jpg",
+          "community_photo_path":"$picture",
+          "menu_image_urls":["https://images.example.test/original-menu.jpg"],
+          "community_menu_paths":["$menu","../invalid"]
+        }"""))
+        val media = api.profileDetails(id)
+        assertTrue(media.photoUrl!!.endsWith("/restaurant-community-media/$picture"))
+        assertEquals(2, media.menuImageUrls.size)
+        assertTrue(media.menuImageUrls.last().endsWith("/restaurant-community-media/$menu"))
+    }
     @Test fun profileMediaPreservesMenuOrderAndSkipsInvalidOrRepeatedLinks() = runBlocking {
         server.enqueue(json("""{"menu_image_urls":[
           "https://images.example.test/menu-1.jpg", "http://images.example.test/insecure.jpg",

@@ -3,6 +3,13 @@ package com.example.dinefinder
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import android.net.Uri
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.getValue
@@ -41,6 +48,8 @@ internal data class AppState(
     val profileDetails: RestaurantProfileDetails? = null,
     val profileLoading: Boolean = false,
     val profileError: String? = null,
+    val uploadingRestaurantId: String? = null,
+    val restaurantUploadMessage: String? = null,
     val destination: CoreRestaurant? = null,
     val route: RoutePlan? = null,
     val demoHeading: Double = 35.0,
@@ -224,7 +233,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     internal fun select(restaurant: CoreRestaurant?) {
         profileJob?.cancel()
         state = state.copy(selected = restaurant, profileDetails = null,
-            profileLoading = restaurant != null, profileError = null)
+            profileLoading = restaurant != null, profileError = null, restaurantUploadMessage = null)
         if (restaurant == null) return
         profileJob = viewModelScope.launch {
             try {
@@ -235,6 +244,46 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Exception) {
                 if (state.selected?.id == restaurant.id) state = state.copy(profileLoading = false,
                     profileError = "The restaurant photo couldn't be loaded. Please try again.")
+            }
+        }
+    }
+    internal fun uploadRestaurantImage(restaurant: CoreRestaurant, uri: Uri, menu: Boolean) {
+        val account = state.account ?: return
+        if (state.demo || state.selected?.id != restaurant.id || state.uploadingRestaurantId != null) return
+        state = state.copy(uploadingRestaurantId = restaurant.id, restaurantUploadMessage = null)
+        viewModelScope.launch {
+            try {
+                val jpeg = withContext(Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                        val width = info.size.width
+                        val height = info.size.height
+                        val scale = minOf(1.0, 1800.0 / maxOf(width, height))
+                        decoder.setTargetSize((width * scale).roundToInt().coerceAtLeast(1),
+                            (height * scale).roundToInt().coerceAtLeast(1))
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                    try {
+                        ByteArrayOutputStream().use { output ->
+                            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output))
+                            output.toByteArray()
+                        }
+                    } finally { bitmap.recycle() }
+                }
+                if (state.account !== account) return@launch
+                api.uploadRestaurantImage(account, restaurant.id, menu, jpeg)
+                if (state.account === account && state.selected?.id == restaurant.id) {
+                    retryProfile()
+                    state = state.copy(restaurantUploadMessage = "Image added.")
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (state.account === account && state.selected?.id == restaurant.id)
+                    state = state.copy(restaurantUploadMessage = readable(error, "Couldn't open that image. Choose another photo."))
+            } finally {
+                if (state.account === account && state.uploadingRestaurantId == restaurant.id)
+                    state = state.copy(uploadingRestaurantId = null)
             }
         }
     }

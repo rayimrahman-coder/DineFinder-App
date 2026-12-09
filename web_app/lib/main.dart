@@ -103,6 +103,15 @@ String? safeImage(Object? value) {
       : null;
 }
 
+String? communityImage(Object? path) {
+  if (path is! String ||
+      !RegExp(
+        r'^[0-9a-f-]{36}/(profile|menu)/[0-9a-f-]{36}[.]jpg$',
+      ).hasMatch(path))
+    return null;
+  return '$supabaseUrl/storage/v1/object/public/restaurant-community-media/$path';
+}
+
 Future<dynamic> fetchJson(String url, [Json? body]) async => jsonDecode(
   (await request(
     url.toJS,
@@ -887,12 +896,19 @@ class _DetailsPageState extends State<DetailsPage> {
   @override
   Widget build(BuildContext context) {
     final restaurant = widget.restaurant;
-    final photo = safeImage(details?['photo_url']);
-    final menus = (details?['menu_image_urls'] as List? ?? const [])
-        .map(safeImage)
-        .whereType<String>()
-        .take(12)
-        .toList();
+    final photo =
+        communityImage(details?['community_photo_path']) ??
+        safeImage(details?['photo_url']);
+    final menus = {
+      ...(details?['menu_image_urls'] as List? ?? const [])
+          .map(safeImage)
+          .whereType<String>()
+          .take(12),
+      ...(details?['community_menu_paths'] as List? ?? const [])
+          .map(communityImage)
+          .whereType<String>()
+          .take(12),
+    }.toList();
     final hours = restaurant['opening_hours'] as String?;
     return Scaffold(
       appBar: AppBar(

@@ -1,6 +1,7 @@
 package com.example.dinefinder.data
 
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -106,6 +107,20 @@ class DineFinderApi(
         }
     }
 
+    internal suspend fun uploadRestaurantImage(account: Account, restaurantId: String, menu: Boolean, jpeg: ByteArray) {
+        val id = runCatching { UUID.fromString(restaurantId).toString() }.getOrNull()
+            ?: throw ApiException("This restaurant cannot accept image uploads.")
+        val kind = if (menu) "menu" else "profile"
+        val path = "storage/v1/object/restaurant-community-media/$id/$kind/${UUID.randomUUID()}.jpg"
+        val request = publicRequest(path).header("Authorization", "Bearer ${account.accessToken}")
+            .post(jpeg.toRequestBody("image/jpeg".toMediaType())).build()
+        val response = execute(request)
+        if (response.status !in 200..299) {
+            throw ApiException(if (response.status == 401) "Sign in again to upload an image."
+                else "Couldn't upload the image. Please try again.")
+        }
+    }
+
     suspend fun profileDetails(restaurantId: String): RestaurantProfileDetails = withContext(Dispatchers.IO) {
         if (restaurantId.isBlank() || restaurantId.length > 128) throw ApiException("Choose a restaurant to view its profile.")
         val body = JSONObject().put("restaurant_id", restaurantId)
@@ -137,11 +152,18 @@ class DineFinderApi(
             }
             fun httpsLink(value: String?): String? = value?.takeIf { it.length <= 4096 }?.toHttpUrlOrNull()
                 ?.takeIf { it.isHttps && it.username.isEmpty() && it.password.isEmpty() }?.toString()
+            fun communityImage(path: String?): String? = path
+                ?.takeIf { it.matches(Regex("[0-9a-f-]{36}/(profile|menu)/[0-9a-f-]{36}[.]jpg")) }
+                ?.let { supabaseUrl("storage/v1/object/public/restaurant-community-media/$it").toString() }
             val menuImages = data.optJSONArray("menu_image_urls")
-            val menuImageUrls = (0 until minOf(menuImages?.length() ?: 0, 12))
-                .mapNotNull { httpsLink(menuImages?.opt(it) as? String) }.distinct()
+            val communityMenus = data.optJSONArray("community_menu_paths")
+            val menuImageUrls = ((0 until minOf(menuImages?.length() ?: 0, 12))
+                .mapNotNull { httpsLink(menuImages?.opt(it) as? String) } +
+                (0 until minOf(communityMenus?.length() ?: 0, 12))
+                    .mapNotNull { communityImage(communityMenus?.opt(it) as? String) }).distinct()
             RestaurantProfileDetails(
-                httpsLink(string(data, "photo_url")), count(data.opt("review_count")), breakdown, reviews,
+                communityImage(string(data, "community_photo_path")) ?: httpsLink(string(data, "photo_url")),
+                count(data.opt("review_count")), breakdown, reviews,
                 locationReviewsLink = httpsLink(string(data, "location_reviews_link")), menuImageUrls = menuImageUrls,
             )
         }

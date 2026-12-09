@@ -61,6 +61,9 @@ internal fun RestaurantProfileScreen(
     detailsError: String? = null,
     onRetryDetails: () -> Unit = {},
     imageLoader: ImageLoader? = null,
+    onAddImage: ((Boolean) -> Unit)? = null,
+    imageUploading: Boolean = false,
+    imageUploadMessage: String? = null,
 ) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
@@ -165,6 +168,17 @@ internal fun RestaurantProfileScreen(
                                 )
                             }
                             HorizontalDivider(color = ProfileDivider)
+                        }
+                        if (onAddImage != null) ProfileInfoCard("Share restaurant images", Icons.Default.AddPhotoAlternate) {
+                            Text("Uploaded images are visible to other users.", color = DiscoveryMuted)
+                            TextButton(onClick = { onAddImage(false) }, enabled = !imageUploading) {
+                                Text("Add restaurant photo")
+                            }
+                            TextButton(onClick = { onAddImage(true) }, enabled = !imageUploading) {
+                                Text("Add menu image")
+                            }
+                            if (imageUploading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            imageUploadMessage?.let { Text(it, color = DiscoveryMuted) }
                         }
                         if (menuImageUrls.isNotEmpty()) ProfileInfoCard(
                             "Menu", Icons.Default.MenuBook,
