@@ -1,13 +1,18 @@
 package com.example.dinefinder.ui
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,5 +52,23 @@ class AuthFeedbackTest {
         compose.onNodeWithText("Password").performTextInput("test-password")
         compose.onNodeWithText("Create account").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(signup) }
+    }
+
+    @Test fun credentialsUseDarkTextOnLightFieldsInDarkMode() {
+        compose.setContent {
+            com.example.dinefinder.ui.theme.DineFinderTheme(darkTheme = true) {
+                WelcomeScreen(false, null, onAuthenticate = { _, _, _ -> }, onGuest = {})
+            }
+        }
+
+        val fields = compose.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("person@example.test")
+        fields[1].performTextInput("test-password")
+
+        for (index in 0..1) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            fields[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertEquals(DineInk, layouts.single().layoutInput.style.color)
+        }
     }
 }

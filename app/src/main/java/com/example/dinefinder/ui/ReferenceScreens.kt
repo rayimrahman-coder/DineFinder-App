@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -156,13 +157,24 @@ fun WelcomeScreen(
                         color = DineMuted,
                     )
                     Spacer(Modifier.height(30.dp))
+                    // These fields keep a light background in both app themes.
+                    val fieldErrorColor = Color(0xFFBA1A1A)
                     val fieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = DineInk,
+                        unfocusedTextColor = DineInk,
+                        disabledTextColor = DineInk,
+                        errorTextColor = DineInk,
                         focusedContainerColor = Color(0xFFEEF1EA),
                         unfocusedContainerColor = Color(0xFFEEF1EA),
                         disabledContainerColor = Color(0xFFEEF1EA),
                         unfocusedBorderColor = Color(0xFFCACFC8),
                         focusedBorderColor = DineGreen,
                         errorContainerColor = Color(0xFFEEF1EA),
+                        errorBorderColor = fieldErrorColor,
+                        errorSupportingTextColor = fieldErrorColor,
+                        cursorColor = DineGreen,
+                        errorCursorColor = fieldErrorColor,
+                        selectionColors = TextSelectionColors(DineGreen, DineGreen.copy(alpha = 0.24f)),
                     )
                     OutlinedTextField(
                         value = email,

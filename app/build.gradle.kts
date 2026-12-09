@@ -46,8 +46,8 @@ android {
         applicationId = "com.example.dinefinder"
         minSdk = 28
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.8.4"
+        versionCode = 27
+        versionName = "0.8.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField(
             "String",
