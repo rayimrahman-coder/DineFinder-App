@@ -249,7 +249,9 @@ internal fun SupabaseDiscoveryFlow(model: AppViewModel) {
                 details = state.profileDetails, detailsLoading = state.profileLoading,
                 detailsError = state.profileError, onRetryDetails = model::retryProfile,
                 onAddImage = onAddImage, imageUploading = state.uploadingRestaurantId != null,
-                imageUploadMessage = state.restaurantUploadMessage)
+                imageUploadMessage = state.restaurantUploadMessage,
+                imageUploadUnavailableReason = if (state.demo) "Image uploads are available for live restaurants."
+                    else "Open Profile, log out of guest mode, then sign in to add images.")
         }
     }
 }

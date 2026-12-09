@@ -50,6 +50,23 @@ class RestaurantProfileScreenTest {
         compose.onNodeWithContentDescription("Back to restaurants").performClick()
         compose.runOnIdle { assertTrue(closed) }
     }
+    @Test fun uploadControlExplainsSignInForGuests() {
+        show()
+        compose.onNodeWithContentDescription("Share restaurant images").performClick()
+        compose.onNodeWithText("Switch from guest mode", substring = true).assertExists()
+        compose.onNodeWithText("Add menu image").assertDoesNotExist()
+    }
+
+    @Test fun signedInUsersCanChooseTheMenuUploadAction() {
+        var menu: Boolean? = null
+        compose.setContent { MaterialTheme {
+            RestaurantProfileScreen(restaurant, 72.0, false, {}, {}, onAddImage = { menu = it })
+        } }
+        compose.onNodeWithContentDescription("Share restaurant images").performClick()
+        compose.onNodeWithText("Add restaurant photo").assertExists()
+        compose.onNodeWithText("Add menu image").performClick()
+        compose.runOnIdle { assertEquals(true, menu) }
+    }
     @Test fun busyRoutePreventsDuplicateNavigationRequests() {
         show(busy = true, rating = 0.0)
         compose.onNodeWithText("Not rated").assertIsDisplayed()

@@ -32,7 +32,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +66,7 @@ internal fun RestaurantProfileScreen(
     onAddImage: ((Boolean) -> Unit)? = null,
     imageUploading: Boolean = false,
     imageUploadMessage: String? = null,
+    imageUploadUnavailableReason: String = "Switch from guest mode to a signed-in account to add images.",
 ) {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE) }
@@ -72,6 +75,7 @@ internal fun RestaurantProfileScreen(
     val menuScroll = rememberLazyListState()
     val menuImageUrls = details?.menuImageUrls.orEmpty()
     var selectedMenuUrl by rememberSaveable(restaurant.id) { mutableStateOf<String?>(null) }
+    var showImageOptions by rememberSaveable(restaurant.id) { mutableStateOf(false) }
     val selectedMenuIndex = menuImageUrls.indexOf(selectedMenuUrl)
     Dialog(
         onDismissRequest = { if (selectedMenuIndex >= 0) selectedMenuUrl = null else onClose() },
@@ -94,6 +98,9 @@ internal fun RestaurantProfileScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to restaurants", tint = DiscoveryGreen)
                     }
                     Text("Restaurant details", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = { showImageOptions = true }, enabled = !imageUploading) {
+                        Icon(Icons.Default.AddPhotoAlternate, "Share restaurant images", tint = DiscoveryGreen)
+                    }
                     OutlinedIconToggleButton(checked = saved, onCheckedChange = {
                         saved = it
                         preferences.edit().putBoolean(restaurant.id, it).apply()
@@ -104,6 +111,13 @@ internal fun RestaurantProfileScreen(
                 }
                 Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (imageUploading) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
+                        Text("Uploading image…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
+                    imageUploadMessage?.let { message ->
+                        Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = DiscoveryMuted)
+                    }
                     if (detailsLoading) {
                         LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
                         Text("Loading photo…", color = DiscoveryMuted, fontSize = 14.sp)
@@ -168,17 +182,6 @@ internal fun RestaurantProfileScreen(
                                 )
                             }
                             HorizontalDivider(color = ProfileDivider)
-                        }
-                        if (onAddImage != null) ProfileInfoCard("Share restaurant images", Icons.Default.AddPhotoAlternate) {
-                            Text("Uploaded images are visible to other users.", color = DiscoveryMuted)
-                            TextButton(onClick = { onAddImage(false) }, enabled = !imageUploading) {
-                                Text("Add restaurant photo")
-                            }
-                            TextButton(onClick = { onAddImage(true) }, enabled = !imageUploading) {
-                                Text("Add menu image")
-                            }
-                            if (imageUploading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            imageUploadMessage?.let { Text(it, color = DiscoveryMuted) }
                         }
                         if (menuImageUrls.isNotEmpty()) ProfileInfoCard(
                             "Menu", Icons.Default.MenuBook,
@@ -253,6 +256,28 @@ internal fun RestaurantProfileScreen(
             }
         }
     }
+    if (showImageOptions) AlertDialog(
+        onDismissRequest = { showImageOptions = false },
+        title = { Text("Share restaurant images") },
+        text = {
+            if (onAddImage == null) {
+                Text(imageUploadUnavailableReason)
+            } else {
+                Column {
+                    Text("Uploaded images are visible to other users.")
+                    TextButton(onClick = { showImageOptions = false; onAddImage(false) }) {
+                        Text("Add restaurant photo")
+                    }
+                    TextButton(onClick = { showImageOptions = false; onAddImage(true) }) {
+                        Text("Add menu image")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { showImageOptions = false }) { Text("Close") }
+        },
+    )
 }
 
 @Composable
