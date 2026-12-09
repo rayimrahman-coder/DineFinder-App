@@ -183,98 +183,58 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
     }
   }
 
+  bool profile = false;
+  String name = browserPreference('dinefinder.name') ?? 'User';
+
+  Future<void> editName() async {
+    var value = name;
+    final edited = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Settings'),
+        content: TextFormField(
+          initialValue: name,
+          maxLength: 32,
+          decoration: const InputDecoration(labelText: 'Display name'),
+          onChanged: (text) => value = text,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, value.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || edited == null || edited.isEmpty) return;
+    saveBrowserPreference('dinefinder.name', edited);
+    setState(() => name = edited);
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = restaurants;
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Image.asset('assets/dinefinder_logo.png', width: 36, height: 36),
-            const SizedBox(width: 10),
-            const Text(
-              'DineFinder',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
+    if (results != null && !profile) {
+      return Scaffold(
+        appBar: AppBar(
+          leading: BackButton(
+            onPressed: () => setState(() {
+              restaurants = null;
+              status = null;
+            }),
+          ),
+          title: const Text('Discover nearby'),
         ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Image.asset(
-                        'assets/home_restaurant_building.webp',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.bottomCenter,
-                      ),
-                    ),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(28),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(0xFFF1F7EE),
-                            Color(0xDDF1F7EE),
-                            Color(0x88F1F7EE),
-                          ],
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Find your next meal.',
-                            style: Theme.of(context).textTheme.displaySmall
-                                ?.copyWith(
-                                  fontFamily: 'Georgia',
-                                  color: green,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                          ),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Discover nearby restaurants, browse menus, and get walking directions.',
-                            style: TextStyle(fontSize: 17, color: muted),
-                          ),
-                          const SizedBox(height: 20),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              FilledButton.icon(
-                                onPressed: busy ? null : () => scan(false),
-                                icon: const Icon(Icons.my_location),
-                                label: const Text('Scan for restaurants'),
-                              ),
-                              OutlinedButton(
-                                onPressed: busy ? null : () => scan(true),
-                                child: const Text('Try demo'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (status != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Semantics(liveRegion: true, child: Text(status!)),
-                ),
-              if (busy) const LinearProgressIndicator(),
-              if (results != null) ...[
-                const SizedBox(height: 24),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
                 Text(
                   demo ? 'Restaurants near UMSKAL' : 'Nearby restaurants',
                   style: Theme.of(context).textTheme.headlineSmall,
@@ -284,13 +244,15 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
                       ? 'Demo location · ${results.length} within 1 km'
                       : '${results.length} within 1 km',
                 ),
+                if (status != null) Text(status!),
+                if (busy) const LinearProgressIndicator(),
                 if (results.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 16),
                     child: Text('No restaurants found within 1 km.'),
                   ),
-                ...results.map(
-                  (restaurant) => Card(
+                for (final restaurant in results)
+                  Card(
                     color: Colors.white,
                     child: ListTile(
                       leading: const CircleAvatar(
@@ -316,11 +278,416 @@ class _DiscoveryPageState extends State<DiscoveryPage> {
                       ),
                     ),
                   ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: busy ? null : () => scan(demo),
+                    child: const Text('Scan again'),
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
         ),
+      );
+    }
+    return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.all(12),
+        child: Align(
+          heightFactor: 1,
+          child: Material(
+            color: Colors.white,
+            elevation: 8,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              width: 270,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ShellTab(
+                        'Home',
+                        Icons.home_rounded,
+                        !profile,
+                        () => setState(() => profile = false),
+                      ),
+                    ),
+                    Expanded(
+                      child: ShellTab(
+                        'Profile',
+                        Icons.person_rounded,
+                        profile,
+                        () => setState(() => profile = true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Opacity(
+            opacity: profile ? .34 : .50,
+            child: Image.asset(
+              'assets/home_restaurant_building.webp',
+              fit: BoxFit.cover,
+              alignment: Alignment.bottomCenter,
+            ),
+          ),
+          if (profile)
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFDFEBDF),
+                    Color(0xFFF7F5EC),
+                    Color(0x00F7F5EC),
+                  ],
+                  stops: [0, .34, 1],
+                ),
+              ),
+            ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, viewport) => SingleChildScrollView(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 540,
+                      minHeight: math.max(0, viewport.maxHeight - 82),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+                      child: profile
+                          ? Column(
+                              children: [
+                                const ProfileAvatar(size: 112),
+                                const SizedBox(height: 12),
+                                Text(
+                                  name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                                const Text(
+                                  'Guest profile',
+                                  style: TextStyle(color: muted),
+                                ),
+                                const SizedBox(height: 22),
+                                Card(
+                                  color: Colors.white,
+                                  child: Column(
+                                    children: [
+                                      ListTile(
+                                        leading: const Icon(
+                                          Icons.settings_outlined,
+                                        ),
+                                        title: const Text('Settings'),
+                                        subtitle: const Text('Display name'),
+                                        onTap: editName,
+                                      ),
+                                      const Divider(
+                                        height: 1,
+                                        indent: 56,
+                                        endIndent: 16,
+                                      ),
+                                      ListTile(
+                                        leading: const Icon(Icons.help_outline),
+                                        title: const Text('Help'),
+                                        subtitle: const Text(
+                                          'Scanning and walking navigation',
+                                        ),
+                                        onTap: () => showDialog<void>(
+                                          context: context,
+                                          builder: (context) => AlertDialog(
+                                            title: const Text('Help & support'),
+                                            content: const Text(
+                                              'Allow location to find restaurants within 1 km. Open a restaurant to see its menu and walking directions. Try demo to test the flow without sharing your location.',
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(context),
+                                                child: const Text('Close'),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Hello, $name',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    const Text(
+                                      'Find nearby restaurants and follow walking directions.',
+                                      style: TextStyle(color: muted),
+                                    ),
+                                  ],
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  child: RestaurantOrbit(
+                                    diameter: math.min(
+                                      320,
+                                      math.min(
+                                        viewport.maxWidth - 44,
+                                        math.max(140, viewport.maxHeight * .42),
+                                      ),
+                                    ),
+                                    openProfile: () =>
+                                        setState(() => profile = true),
+                                  ),
+                                ),
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    FilledButton(
+                                      onPressed: busy
+                                          ? null
+                                          : () => scan(false),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: const Color(
+                                          0xFF090A09,
+                                        ),
+                                        foregroundColor: Colors.white,
+                                        minimumSize: const Size.fromHeight(70),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.camera_alt,
+                                            color: Color(0xFF20C775),
+                                          ),
+                                          Text(
+                                            'Scan for Restaurant',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Center(
+                                      child: TextButton(
+                                        onPressed: busy
+                                            ? null
+                                            : () => scan(true),
+                                        child: const Text('Try demo'),
+                                      ),
+                                    ),
+                                    if (status != null)
+                                      Center(
+                                        child: Semantics(
+                                          liveRegion: true,
+                                          child: Text(status!),
+                                        ),
+                                      ),
+                                    if (busy) const LinearProgressIndicator(),
+                                  ],
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String? browserPreference(String key) {
+  try {
+    return web.window.localStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
+}
+
+void saveBrowserPreference(String key, String value) {
+  try {
+    web.window.localStorage.setItem(key, value);
+  } catch (_) {}
+}
+
+class ShellTab extends StatelessWidget {
+  const ShellTab(this.label, this.icon, this.selected, this.onTap, {super.key});
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    child: TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        backgroundColor: selected ? mint : Colors.transparent,
+        foregroundColor: green,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [Icon(icon, size: 22), Text(label)],
+      ),
+    ),
+  );
+}
+
+class ProfileAvatar extends StatelessWidget {
+  const ProfileAvatar({required this.size, super.key});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: size / 2,
+    backgroundColor: mint,
+    child: CircleAvatar(
+      radius: size / 2 - 5,
+      backgroundColor: Colors.white,
+      child: ClipOval(
+        child: Image.asset(
+          'assets/dinefinder_logo.png',
+          width: size - 16,
+          height: size - 16,
+          fit: BoxFit.contain,
+        ),
+      ),
+    ),
+  );
+}
+
+class RestaurantOrbit extends StatefulWidget {
+  const RestaurantOrbit({
+    required this.diameter,
+    required this.openProfile,
+    super.key,
+  });
+  final double diameter;
+  final VoidCallback openProfile;
+
+  @override
+  State<RestaurantOrbit> createState() => _RestaurantOrbitState();
+}
+
+class _RestaurantOrbitState extends State<RestaurantOrbit>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 32),
+  )..repeat();
+
+  @override
+  void dispose() {
+    spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.diameter;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final badge = size * .125;
+    return Center(
+      child: SizedBox.square(
+        dimension: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            for (final radius in [.28, .43])
+              Container(
+                width: size * radius * 2,
+                height: size * radius * 2,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: green.withValues(alpha: .45)),
+                ),
+              ),
+            AnimatedBuilder(
+              animation: spin,
+              builder: (context, _) => Stack(
+                children: [
+                  for (var index = 0; index < 4; index++)
+                    orbitBadge(index, size, badge, reduced ? 0 : spin.value),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Open profile',
+              onPressed: widget.openProfile,
+              icon: ProfileAvatar(size: size * .34),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget orbitBadge(int index, double size, double badge, double turn) {
+    const icons = [
+      Icons.restaurant,
+      Icons.local_pizza,
+      Icons.local_cafe,
+      Icons.bakery_dining,
+    ];
+    const colors = [
+      mint,
+      Color(0xFFEEDFCC),
+      Color(0xFFEEE8D4),
+      Color(0xFFEAE2EF),
+    ];
+    final inner = index < 2;
+    final radius = size * (inner ? .28 : .43);
+    final angle =
+        (inner ? turn : -turn + .25) * math.pi * 2 + (index % 2) * math.pi;
+    return Positioned(
+      left: (size - badge) / 2 + math.cos(angle) * radius,
+      top: (size - badge) / 2 + math.sin(angle) * radius,
+      child: CircleAvatar(
+        radius: badge / 2,
+        backgroundColor: colors[index],
+        child: Icon(icons[index], size: badge * .54, color: green),
       ),
     );
   }
@@ -346,6 +713,8 @@ class _DetailsPageState extends State<DetailsPage> {
   String? mediaError;
   String? routeStatus;
   bool loadingRoute = false;
+  String get savedKey => "dinefinder.saved.${widget.restaurant['id']}";
+  late bool saved = browserPreference(savedKey) == 'true';
 
   @override
   void initState() {
@@ -420,7 +789,24 @@ class _DetailsPageState extends State<DetailsPage> {
         .toList();
     final hours = restaurant['opening_hours'] as String?;
     return Scaffold(
-      appBar: AppBar(title: const Text('Restaurant details')),
+      appBar: AppBar(
+        title: const Text('Restaurant details'),
+        actions: [
+          IconButton(
+            tooltip: saved
+                ? 'Remove from saved restaurants'
+                : 'Save restaurant',
+            onPressed: () {
+              setState(() => saved = !saved);
+              saveBrowserPreference(savedKey, saved.toString());
+            },
+            icon: Icon(
+              saved ? Icons.favorite : Icons.favorite_border,
+              color: green,
+            ),
+          ),
+        ],
+      ),
       bottomNavigationBar: SafeArea(
         child: Center(
           heightFactor: 1,
@@ -843,6 +1229,21 @@ class _NavigationPageState extends State<NavigationPage> {
                         onElementCreated: (element) =>
                             (element as web.HTMLDivElement).append(video),
                       ),
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: SizedBox.square(
+                          dimension: 92,
+                          child: CustomPaint(
+                            painter: RouteMap(
+                              widget.route.points,
+                              position,
+                              widget.destination,
+                              heading,
+                            ),
+                          ),
+                        ),
+                      ),
                       if (heading >= 0 && !arrived)
                         Center(
                           child: Transform.rotate(
@@ -860,19 +1261,21 @@ class _NavigationPageState extends State<NavigationPage> {
                   ),
                 ),
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: SizedBox.square(
-                dimension: 150,
-                child: CustomPaint(
-                  painter: RouteMap(
-                    widget.route.points,
-                    position,
-                    widget.destination,
+            if (!camera)
+              Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox.square(
+                  dimension: 120,
+                  child: CustomPaint(
+                    painter: RouteMap(
+                      widget.route.points,
+                      position,
+                      widget.destination,
+                      -1,
+                    ),
                   ),
                 ),
               ),
-            ),
             Text(
               arrived ? 'Arrived' : '${metres(remaining)} to the restaurant',
               style: Theme.of(context).textTheme.headlineSmall,
@@ -944,10 +1347,11 @@ class _NavigationPageState extends State<NavigationPage> {
 }
 
 class RouteMap extends CustomPainter {
-  RouteMap(this.route, this.position, this.destination);
+  RouteMap(this.route, this.position, this.destination, this.heading);
   final List<Point> route;
   final Point position;
   final Point destination;
+  final double heading;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -969,11 +1373,18 @@ class RouteMap extends CustomPainter {
     );
     final radius = size.shortestSide / 2;
     final center = size.center(Offset.zero);
+    final angle = math.max(0, heading) * math.pi / 180;
+    Offset rotate(Offset point) => Offset(
+      point.dx * math.cos(angle) + point.dy * math.sin(angle),
+      -point.dx * math.sin(angle) + point.dy * math.cos(angle),
+    );
     Offset project(Point point) =>
         center +
-        Offset(
-          (point.lon - centerLon) * correction / span * radius * 1.5,
-          (centerLat - point.lat) / span * radius * 1.5,
+        rotate(
+          Offset(
+            (point.lon - centerLon) * correction / span * radius * 1.5,
+            (centerLat - point.lat) / span * radius * 1.5,
+          ),
         );
     canvas.drawCircle(center, radius - 1, Paint()..color = mint);
     final line = Path()
@@ -1007,12 +1418,18 @@ class RouteMap extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    north.paint(canvas, Offset(center.dx - north.width / 2, 5));
+    north.paint(
+      canvas,
+      center +
+          rotate(Offset(0, -radius + 9)) -
+          Offset(north.width / 2, north.height / 2),
+    );
   }
 
   @override
   bool shouldRepaint(covariant RouteMap old) =>
       old.position != position ||
+      old.heading != heading ||
       old.route != route ||
       old.destination != destination;
 }

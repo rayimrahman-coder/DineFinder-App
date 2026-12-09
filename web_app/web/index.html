@@ -9,13 +9,10 @@
   <title>DineFinder</title>
   <style>
     body{background:#f6f5ee;color:#143b2b;margin:0;font:16px system-ui,sans-serif}
-    #startup{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
   </style>
   <script src="browser.js"></script>
 </head>
 <body>
-  <div id="startup" role="status">Loading DineFinder…</div>
   <script src="flutter_bootstrap.js" async></script>
-  <script>window.addEventListener('flutter-first-frame',()=>document.getElementById('startup')?.remove());</script>
 </body>
 </html>
