@@ -26,7 +26,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import java.util.Locale
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +44,7 @@ internal val DiscoveryMint = Color(0xFFD9F4EC)
 internal val DiscoveryInk = Color(0xFF101820)
 internal val DiscoveryMuted = Color(0xFF606870)
 internal val DiscoveryBorder = Color(0xFFE5E9E8)
+internal val DiscoveryHandleHeight = 24.dp
 internal enum class DiscoverySheetPosition { Collapsed, Half, Expanded }
 
 @Composable
@@ -134,9 +137,15 @@ internal fun RestaurantDiscoverySheet(
         Column {
             Column(Modifier.fillMaxWidth().anchoredDraggable(state, Orientation.Vertical,
                 flingBehavior = AnchoredDraggableDefaults.flingBehavior(state)).testTag("restaurant_sheet_handle")) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 9.dp, bottom = 9.dp)
-                    .size(38.dp, 4.dp).background(colors.onSurfaceVariant.copy(alpha = .35f), CircleShape))
-                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 12.dp),
+                Box(Modifier.fillMaxWidth().height(DiscoveryHandleHeight).semantics {
+                    if (collapsed) {
+                        contentDescription = "Expand restaurants"
+                        onClick { moveTo(DiscoverySheetPosition.Half); true }
+                    }
+                }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(38.dp, 4.dp).background(colors.onSurfaceVariant.copy(alpha = .5f), CircleShape))
+                }
+                if (!collapsed) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (showRadar && !largeText) Box(Modifier.size(44.dp).background(colors.primaryContainer, CircleShape),
                         contentAlignment = Alignment.Center) {
@@ -148,11 +157,7 @@ internal fun RestaurantDiscoverySheet(
                             lineHeight = if (largeText) 19.sp else 25.sp,
                             fontWeight = FontWeight.Bold)
                         if (!largeText) {
-                            val hint = when {
-                                collapsed -> "Swipe up for restaurants"
-                                restaurants.isNotEmpty() && position != null -> "Closest first"
-                                else -> "Within 1 km"
-                            }
+                            val hint = if (restaurants.isNotEmpty() && position != null) "Closest first" else "Within 1 km"
                             Text(hint, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
                         }
                     }

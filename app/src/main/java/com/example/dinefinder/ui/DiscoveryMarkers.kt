@@ -70,7 +70,7 @@ private fun DiscoveryMarker(restaurant: Restaurant, distance: Double, selected: 
     val ink = if (selected) Color.White else NearbyForest
     val dot = if (selected) NearbyGold else NearbyForest
     Column {
-        Surface(onClick = { onSelect(restaurant) }, enabled = !busy,
+        Surface(selected = selected, onClick = { onSelect(restaurant) }, enabled = !busy,
             color = if (selected) NearbyForest else Color(0xFFFFFCF6), contentColor = ink,
             shape = RoundedCornerShape(19.dp), shadowElevation = 5.dp,
             border = BorderStroke(1.dp, Color.White.copy(alpha = .75f))) {

@@ -4,7 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import com.example.dinefinder.core.GeoPoint
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +31,8 @@ class SearchFailureScreenTest {
             )
         }
         compose.onNodeWithText("No restaurants found within 1 km").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        compose.onNodeWithText("Search unavailable").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Expand restaurants").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Search unavailable").assertIsDisplayed()
         compose.onNodeWithText("Unable to connect to Supabase.").assertIsDisplayed()
         compose.onNodeWithText("No restaurants recorded within 1 km").assertDoesNotExist()

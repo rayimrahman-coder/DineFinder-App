@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -69,12 +70,11 @@ fun ScanScreen(
     onCameraCheckChange: (Boolean, String?, Boolean) -> Unit = { _, _, _ -> },
     navigationUpdating: Boolean = false,
 ) {
-    var focusedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val orderedRestaurants = remember(restaurants, position) {
         if (position == null) restaurants else restaurants.sortedBy { distanceMeters(position, it.location) }
     }
-    val selectedId = focusedId?.takeIf { id -> orderedRestaurants.any { it.id == id } } ?: orderedRestaurants.firstOrNull()?.id
-    val selectRestaurant: (Restaurant) -> Unit = { focusedId = it.id; onSelect(it) }
+    val selectRestaurant: (Restaurant) -> Unit = { selectedId = it.id; onSelect(it) }
     var directionsVisible by remember(route) { mutableStateOf(false) }
     var cameraReady by remember(isDemo) { mutableStateOf(false) }
     var cameraError by remember(isDemo) { mutableStateOf<String?>(null) }
@@ -111,7 +111,7 @@ fun ScanScreen(
             val density = LocalDensity.current
             val fontScale = density.fontScale.coerceAtLeast(1f)
             val heightPx = with(density) { maxHeight.toPx() }
-            val collapsedHeight = minOf(92.dp * fontScale, maxHeight * .55f)
+            val collapsedHeight = minOf(DiscoveryHandleHeight, maxHeight * .55f)
             val halfHeight = minOf(maxHeight - 16.dp,
                 maxOf(collapsedHeight + 32.dp, minOf(352.dp * fontScale, maxHeight * .75f)))
             val halfTop = with(density) { (maxHeight - halfHeight).toPx() }.coerceAtLeast(0f)
@@ -136,7 +136,11 @@ fun ScanScreen(
                 arEnabled, pathEndsNearby, error, searchCompleted, { arStatus = it },
                 { arEnabled = false; arStatus = "Local 3D AR is unavailable. Using the camera compass view." },
                 cameraHeight, selectedId, cameraReady, cameraError, destination?.location,
-                if (route == null) Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                // Allow a swipe above the handle, clear of Android’s system gesture area.
+                if (route == null) Modifier.fillMaxSize().testTag("discovery_camera")
+                    .anchoredDraggable(sheet, Orientation.Vertical,
+                        flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheet))
+                    .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                 else Modifier.fillMaxSize())
             if (route == null) {
                 RestaurantDiscoverySheet(sheet, sheetTop, with(density) { (heightPx - sheetTop).toDp() },

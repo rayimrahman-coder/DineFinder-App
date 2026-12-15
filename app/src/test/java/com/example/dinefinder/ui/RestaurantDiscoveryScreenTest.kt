@@ -3,9 +3,11 @@ package com.example.dinefinder.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import com.example.dinefinder.ui.theme.DineFinderTheme as AppTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.example.dinefinder.core.*
@@ -34,6 +36,11 @@ class RestaurantDiscoveryScreenTest {
     }
     private fun state(value:String) = compose.onNodeWithTag("restaurant_discovery_sheet")
         .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription,value))
+    private fun swipeUpForRestaurants() {
+        compose.onNodeWithTag("discovery_camera").performTouchInput {
+            swipe(Offset(center.x, height * .95f), Offset(center.x, height * .58f), durationMillis = 500)
+        }
+    }
     private fun preview(name:String) {
         compose.waitForIdle()
         val view=compose.activity.window.decorView
@@ -64,12 +71,18 @@ class RestaurantDiscoveryScreenTest {
         var selected: String? = null
         var refreshed = false
         labuanScreen(dark = false, select = { selected = it.id }, refresh = { refreshed = true })
-        compose.onNodeWithText("3 places nearby").assertIsDisplayed()
+        compose.onNodeWithText("3 places nearby").assertDoesNotExist()
         compose.onNodeWithText("NE  25°").assertIsDisplayed()
+        compose.onNodeWithText("UMSKAL CAFE").assertIsNotSelected()
+        compose.onNodeWithText("Food Corner Sg Pagar").assertIsNotSelected()
         preview("nearby")
         compose.onNodeWithText("UMSKAL CAFE").performClick()
         compose.runOnIdle { assertEquals("cafe", selected) }
-        repeat(2) { compose.onNodeWithContentDescription("Expand restaurants").performClick() }
+        compose.onNodeWithText("UMSKAL CAFE").assertIsSelected()
+        compose.onNodeWithText("Food Corner Sg Pagar").assertIsNotSelected()
+        preview("selected")
+        swipeUpForRestaurants()
+        compose.onNodeWithContentDescription("Expand restaurants").performClick()
         state("Expanded")
         compose.onAllNodesWithContentDescription("Rating").assertCountEquals(2)
         compose.onNodeWithText("Halal").assertDoesNotExist()
@@ -83,11 +96,36 @@ class RestaurantDiscoveryScreenTest {
     @Config(sdk = [28], qualifiers = "w393dp-h851dp-xxhdpi")
     fun darkModeKeepsCameraAndListAccessibleTogether() {
         labuanScreen(dark = true)
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        compose.onNodeWithText("3 places nearby").assertDoesNotExist()
+        compose.onNodeWithTag("restaurant_sheet_handle").performTouchInput { click() }
+        state("Collapsed")
+        preview("night-hidden")
+        swipeUpForRestaurants()
         state("Half")
+        compose.onNodeWithText("3 places nearby").assertIsDisplayed()
         compose.onNodeWithText("Closest first").assertIsDisplayed()
         compose.onNodeWithText("Demo camera").assertIsDisplayed()
         preview("night")
+    }
+
+    @Test fun onlyTheLastTappedRestaurantIsHighlightedAfterReturningFromDetails() {
+        val profile = mutableStateOf<Restaurant?>(null)
+        compose.setContent {
+            AppTheme {
+                ScanScreen(origin, 340.0, listOf(cafe, anjung), null, null, true, false,
+                    null, null, null, false, { profile.value = it }, {}, {}, {}, {}, {}, 0.0)
+                profile.value?.let {
+                    RestaurantProfileScreen(it, null, false, { profile.value = null }, {})
+                }
+            }
+        }
+        for ((chosen, other) in listOf(anjung to cafe, cafe to anjung)) {
+            compose.onNodeWithText(chosen.name).assertIsNotSelected().performClick()
+            compose.onNodeWithText("Restaurant details").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Back to restaurants").performClick()
+            compose.onNodeWithText(chosen.name).assertIsSelected()
+            compose.onNodeWithText(other.name).assertIsNotSelected()
+        }
     }
 
     @Test fun approvedHeaderHasNoCameraListTabsAndSheetHasFullNames() {
@@ -98,23 +136,28 @@ class RestaurantDiscoveryScreenTest {
         compose.onNodeWithContentDescription("Scan checklist").assertIsDisplayed()
         state("Collapsed")
         compose.onNodeWithTag("nearby_restaurant_list").assertDoesNotExist()
-        compose.onNodeWithText("Swipe up for restaurants").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        compose.onNodeWithText("Swipe up for restaurants").assertDoesNotExist()
+        compose.onNodeWithText("2 places nearby").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Expand restaurants").assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         state("Half")
         compose.onAllNodesWithText(anjung.name).filter(hasAnyAncestor(hasTestTag("restaurant_discovery_sheet"))).onFirst().assertIsDisplayed()
         preview("half")
     }
-    @Test fun chevronCanExpandMinimiseAndRestoreWithoutDragging() {
+    @Test fun accessibilityActionCanOpenTheSheetAndChevronCanCollapseIt() {
         screen()
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        compose.onNodeWithContentDescription("Expand restaurants").assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         state("Half")
         compose.onNodeWithContentDescription("Expand restaurants").performClick()
         state("Expanded");preview("expanded")
         compose.onNodeWithContentDescription("Collapse restaurants").performClick()
         state("Collapsed");preview("collapsed")
-        compose.onNodeWithText("Swipe up for restaurants").assertIsDisplayed()
+        compose.onNodeWithText("Swipe up for restaurants").assertDoesNotExist()
+        compose.onNodeWithText("2 places nearby").assertDoesNotExist()
         compose.onNodeWithTag("nearby_restaurant_list").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        compose.onNodeWithContentDescription("Expand restaurants").assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         state("Half")
     }
     @Test fun draggingHeaderCanExpandAndCollapsePanel() {
@@ -123,16 +166,19 @@ class RestaurantDiscoveryScreenTest {
             swipe(start=center,end=Offset(center.x,-450f),durationMillis=500)
         }
         state("Expanded")
+        compose.onNodeWithText("2 places nearby").assertIsDisplayed()
         compose.onNodeWithTag("restaurant_sheet_handle").performTouchInput {
             swipe(start=center,end=Offset(center.x,700f),durationMillis=600)
         }
         state("Collapsed")
+        compose.onNodeWithText("2 places nearby").assertDoesNotExist()
+        compose.onNodeWithTag("nearby_restaurant_list").assertDoesNotExist()
     }
     @Test fun expandedListCanScrollToOtherRestaurantsAndOpenTheirProfiles() {
         var selected:String?=null
         val records=(0..19).map { cafe.copy(id="r$it",name="Campus Restaurant $it") }
         screen(records,{selected=it.id})
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        swipeUpForRestaurants()
         compose.onNodeWithContentDescription("Expand restaurants").performClick()
         compose.onNodeWithTag("nearby_restaurant_list").performScrollToNode(hasText("Campus Restaurant 19"))
         compose.onAllNodesWithText("Campus Restaurant 19").filter(hasAnyAncestor(hasTestTag("restaurant_discovery_sheet"))).onFirst().performClick()
@@ -141,7 +187,7 @@ class RestaurantDiscoveryScreenTest {
     }
     @Test fun swipingTheListExpandsPanelBeforeScrollingItsRows() {
         screen((0..19).map { cafe.copy(id="r$it",name="Campus Restaurant $it") })
-        compose.onNodeWithContentDescription("Expand restaurants").performClick()
+        swipeUpForRestaurants()
         compose.onNodeWithTag("nearby_restaurant_list").performTouchInput { swipeUp() }
         state("Expanded")
         compose.onNodeWithTag("nearby_restaurant_list").performScrollToNode(hasText("Campus Restaurant 19"))
@@ -163,7 +209,8 @@ class RestaurantDiscoveryScreenTest {
     @Config(sdk=[28],qualifiers="w320dp-h480dp",fontScale=2f)
     fun smallScreenWithLargeTextKeepsSheetControlsAndProfilesReachable() {
         screen()
-        compose.onNodeWithContentDescription("Expand restaurants").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Expand restaurants").assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
         state("Half")
         compose.onNodeWithContentDescription("Expand restaurants").performClick()
         state("Expanded")
