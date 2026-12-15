@@ -335,57 +335,20 @@ comments, author names, the Read reviews button and the empty-comments message
 are removed. Photos and walking navigation remain available. Existing imported
 review data is retained in Supabase; no SQL migration is needed. Pull, Sync and Run.
 
-## 0.8.0: DineFinder logo and animated splash
+## Android launch screen
 
-Pull, Sync and Run. The default launcher is now BrandSplashActivity, which plays
-the supplied 10-second animation locally and opens the existing MainActivity.
-Tap Skip to enter immediately. The animation has no audio track, requests no
-audio focus, pauses in the background and restores its position on recreation.
-A decoder error or foreground timeout opens the app instead of blocking startup.
+Choose **Launch → Default Activity** in the run configuration, or tap the
+launcher icon. Launching MainActivity directly bypasses the introduction.
 
-The landscape clip is centred with its aspect ratio intact on portrait phones.
-The fork-and-location logo is used in the launcher (including round/themed icons),
-Android 12+ launch screen and welcome page. No new permissions, network services,
-keys or Supabase changes are needed.
+BrandSplashActivity displays BrandSplashView using the restaurant sketch,
+the fork-and-pin logo and the citrus branches in the drawable resources.
+The launch theme uses the same cream background and centred logo. The
+former video is archived in docs/branding and stays outside the APK.
 
-If an old Run configuration explicitly launches MainActivity, choose **Launch:
-Default Activity**, or open DineFinder from the phone launcher to see the intro.
-Some phone launchers may keep the old icon cached briefly after updating.
+Tap repeatedly while the logo moves and again when it settles. MainActivity
+should open once after 1.8 seconds of foreground time, regardless of taps.
+Backgrounding and rotating the phone should preserve elapsed time.
+Turning off Android animations should take the user straight into the app.
 
-## 0.8.1: three-second portrait splash
-
-The latest portrait upload replaces the original landscape animation. Its first
-three seconds are bundled as 72 H.264 frames at 720×1280, with no audio stream.
-The image keeps its aspect ratio. Completion immediately opens MainActivity with
-a short fade; there is no extra loading timer after the video. Decoder preparation
-has a separate short timeout and a stalled playback has a bounded fallback.
-Skip still enters the app immediately. Backgrounding pauses playback and cancels
-timers; a completion callback received while paused waits until foreground resume.
-
-Pull, Sync and Run (Default Activity), or open the app from the phone launcher.
-No SQL, keys or database changes are needed.
-
-## 0.8.2: full-screen splash with conditional progress
-
-The splash now uses immersive full-screen playback with centre-crop sizing. It
-fills tall and wide windows while preserving video proportions; edges may be
-cropped. Status and navigation bars are hidden during the intro and can be shown
-transiently with a system swipe. The main app uses its normal system bars.
-
-Skip is removed. The silent clip is still exactly three seconds: the logo reveal
-ends with a half-second hold of a clean frame. The source video's decorative
-loading ring is excluded. An actual progress indicator appears only after a
-500 ms decoder-preparation or buffering delay, and hides once ready. Completion
-still opens the app immediately; failure timeouts prevent a stuck splash.
-
-Pull, Sync and Run with Launch set to Default Activity. No database changes.
-
-## 0.8.3: full replacement video, without trimming
-
-The latest DineFinder Splash Screen.mp4 is used in full: four seconds, 96 frames.
-All video frames are copied unchanged; only the audio stream is removed. The
-previous trim/freeze treatment is not applied to this upload. Full-screen cover,
-no Skip button, conditional progress and immediate hand-off on completion remain.
-The playback fallback now matches the full four-second duration.
-
-Pull, Sync and Run (Default Activity). No database changes are needed.
+Run the launch tests with
+`./gradlew :app:testDebugUnitTest --tests '*BrandSplashActivityTest'`.

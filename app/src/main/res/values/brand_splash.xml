@@ -1,7 +1,6 @@
 <resources>
-    <color name="brand_splash_background">#F4F7F0</color>
-    <item name="brand_splash_video" type="id" />
-    <item name="brand_splash_progress" type="id" />
+    <color name="brand_splash_background">#FFF9ED</color>
+    <string name="splash_tagline">Find your next bite</string>
     <style name="Theme.DineFinder.Launch" parent="Theme.DineFinder">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowBackground">@drawable/brand_launch_background</item>

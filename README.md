@@ -5,12 +5,12 @@ Maps, Places, Directions, or routing API key is required. The public Supabase
 project configuration is included, so a fresh clone can build and run without
 creating a local key file.
 
-## Branding and splash (0.8.3)
+## Android launch screen
 
-The fork-and-location logo appears on the launcher and welcome page. The silent
-full four-second uploaded splash fills the screen without trimming or a Skip
-button. Progress only appears for delayed video preparation or buffering; completion
-opens the app immediately. No database changes are required.
+The launch screen lifts the fork-and-pin logo above the restaurant street
+illustration. It continues automatically after 1.8 seconds in the foreground.
+Taps have no effect. Disabling system animations bypasses the intro. The artwork is
+bundled locally and the screen needs no camera, location or network access.
 
 ## Restaurant ratings (0.7.3)
 
