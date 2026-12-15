@@ -4,6 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.dinefinder.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +27,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
@@ -93,9 +98,10 @@ fun ScanScreen(
     val voice = rememberNavigationVoice(route, voiceEnabled,
         navigationVoiceCue(progress, locationError, destination?.name), paused = navigationUpdating)
 
-    Column(Modifier.fillMaxSize().background(Color.White)) {
-        DiscoveryHeader(if (route == null) "Discover nearby" else "Walking navigation",
-            if (route == null) "Restaurants within 1 km" else destination?.name.orEmpty(), onClose, onShowSearchDetails)
+    val background = if (route == null) MaterialTheme.colorScheme.nearbyPaper else Color.White
+    Column(Modifier.fillMaxSize().background(background)) {
+        if (route == null) NearbyHeader(onClose, onShowSearchDetails)
+        else DiscoveryHeader("Walking navigation", destination?.name.orEmpty(), onClose, onShowSearchDetails)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
         if (progress?.hasArrived == true) {
             ArrivalScreen(destination, isDemo, onClose)
@@ -105,9 +111,9 @@ fun ScanScreen(
             val density = LocalDensity.current
             val fontScale = density.fontScale.coerceAtLeast(1f)
             val heightPx = with(density) { maxHeight.toPx() }
-            val collapsedHeight = minOf(72.dp * fontScale, maxHeight * .55f)
+            val collapsedHeight = minOf(92.dp * fontScale, maxHeight * .55f)
             val halfHeight = minOf(maxHeight - 16.dp,
-                maxOf(collapsedHeight + 32.dp, minOf(280.dp * fontScale, maxHeight * .75f)))
+                maxOf(collapsedHeight + 32.dp, minOf(352.dp * fontScale, maxHeight * .75f)))
             val halfTop = with(density) { (maxHeight - halfHeight).toPx() }.coerceAtLeast(0f)
             val collapsedTop = with(density) { (maxHeight - collapsedHeight).toPx() }.coerceAtLeast(halfTop + 1f)
             val sheet = rememberSaveable(saver = AnchoredDraggableState.Saver<DiscoverySheetPosition>()) {
@@ -129,12 +135,14 @@ fun ScanScreen(
                 cameraAllowed, cameraAttempt, { cameraError = it }, { cameraReady = it }, selectRestaurant,
                 arEnabled, pathEndsNearby, error, searchCompleted, { arStatus = it },
                 { arEnabled = false; arStatus = "Local 3D AR is unavailable. Using the camera compass view." },
-                cameraHeight, selectedId, cameraReady, cameraError, destination?.location, Modifier.fillMaxSize())
+                cameraHeight, selectedId, cameraReady, cameraError, destination?.location,
+                if (route == null) Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                else Modifier.fillMaxSize())
             if (route == null) {
                 RestaurantDiscoverySheet(sheet, sheetTop, with(density) { (heightPx - sheetTop).toDp() },
                     cameraHeight >= maxHeight - collapsedHeight - 2.dp,
                     orderedRestaurants, position, busy, searchCompleted, problems, error != null,
-                    selectRestaurant, retry, onShowSearchDetails)
+                    selectRestaurant, retry, onShowSearchDetails, showRadar = maxWidth >= 365.dp * fontScale)
             } else {
                 key(route) {
                     NavigationControlsSheet(navigationCamera) {
@@ -218,6 +226,10 @@ private fun ScanCameraScene(
         modifier.background(Color(0xFF18332E)),
     ) {
         when {
+            route == null && (isDemo || !cameraAllowed) ->
+                Image(painterResource(R.drawable.home_restaurant_building), null,
+                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    alpha = if (MaterialTheme.colorScheme.surface.luminance() < .5f) .36f else 1f)
             isDemo -> DemoCameraBackground(Modifier.fillMaxSize())
             cameraAllowed && arEnabled && route != null -> ArNavigationPreview(
                 if (position != null && heading != null && progress != null && !progress.isOffRoute && !progress.hasArrived && !pathEndsNearby)
@@ -229,31 +241,41 @@ private fun ScanCameraScene(
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .08f), Color.Transparent, Color.Black.copy(alpha = .22f)))))
         val miniMapSize = minOf(96.dp, maxWidth * 0.31f, maxHeight * 0.32f)
         Box(Modifier.fillMaxWidth().height(markerAreaHeight).clipToBounds()) {
-            Row(
-                Modifier.fillMaxWidth().padding(14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(color = Color.White.copy(alpha = .94f), shape = CircleShape) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Box(Modifier.size(7.dp).background(if (cameraReady) DiscoveryGreen else DiscoveryMuted, CircleShape))
-                            Text(when { isDemo -> "Demo camera"; arEnabled && route != null -> "3D AR"; cameraError != null -> "Camera unavailable"; !cameraAllowed -> "Camera off"; cameraReady -> "Camera live"; else -> "Camera starting" },
-                                color = DiscoveryInk, fontSize = 12.sp)
-                        }
-                    }
-                    if (route != null) CameraHeading(heading)
-                }
-                if (route == null) CameraHeading(heading)
-                else WalkingMiniMap(route, position, destination ?: route.points.last(), heading, miniMapSize,
-                    Modifier.padding(start = 8.dp))
+            val status = when {
+                isDemo -> "Demo camera"
+                arEnabled && route != null -> "3D AR"
+                cameraError != null -> "Camera unavailable"
+                !cameraAllowed -> "Camera off"
+                cameraReady -> "Camera live"
+                else -> "Camera starting"
             }
-            if (position != null && heading != null && route == null) DiscoveryMarkers(position, heading, restaurants, selectedId, markerAreaHeight, busy, onSelect)
+            if (route == null) {
+                CameraReadout(status, cameraReady && cameraError == null && cameraAllowed, heading)
+                if (position != null && heading != null && (isDemo || (cameraAllowed && cameraError == null))) {
+                    DiscoveryMarkers(position, heading, restaurants, selectedId, markerAreaHeight, busy, onSelect)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(color = Color.White.copy(alpha = .94f), shape = CircleShape) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Box(Modifier.size(7.dp).background(if (cameraReady) DiscoveryGreen else DiscoveryMuted, CircleShape))
+                                Text(status, color = DiscoveryInk, fontSize = 12.sp)
+                            }
+                        }
+                        CameraHeading(heading)
+                    }
+                    WalkingMiniMap(route, position, destination ?: route.points.last(), heading, miniMapSize,
+                        Modifier.padding(start = 8.dp))
+                }
+            }
         }
         val hasVisibleMarker = position != null && heading != null && restaurants.any { projectMarker(bearingDegrees(position, it.location), heading).isVisible }
         val guidance = when {
             searchError != null && route == null && restaurants.isEmpty() -> "Restaurant search could not be completed. Expand the panel for details."
             position == null -> if (busy) "Getting your GPS location…" else "A current GPS fix is needed to place restaurant markers."
+            route == null && !isDemo && (!cameraAllowed || cameraError != null) -> "Camera unavailable. Swipe up to browse restaurants."
             !isDemo && !cameraAllowed -> "Camera access is unavailable. You can still use the restaurant list."
             progress?.hasArrived == true -> "You’ve arrived"
             pathEndsNearby -> "The mapped path ends nearby. Check the restaurant entrance."
@@ -263,7 +285,19 @@ private fun ScanCameraScene(
             route == null && !hasVisibleMarker -> "Turn slowly to find nearby restaurant markers"
             else -> null
         }
-        if (guidance != null && markerAreaHeight > 150.dp) {
+        if (route == null && guidance != null && markerAreaHeight > 130.dp) {
+            Box(Modifier.fillMaxWidth().height(markerAreaHeight).padding(start = 22.dp, end = 22.dp, top = 66.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center) {
+                Surface(color = Color(0xE8103028), shape = RoundedCornerShape(22.dp)) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(if (position == null) Icons.Default.LocationSearching else Icons.Default.Explore,
+                            null, tint = NearbyGold, modifier = Modifier.size(26.dp))
+                        Text(guidance, color = Color.White, fontSize = 14.sp, lineHeight = 20.sp)
+                    }
+                }
+            }
+        } else if (route != null && guidance != null && markerAreaHeight > 150.dp) {
             Box(Modifier.fillMaxWidth().height(markerAreaHeight).padding(horizontal = 24.dp, vertical = 60.dp), contentAlignment = Alignment.Center) {
                 Surface(color = Color.Black.copy(alpha = .62f), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -287,12 +321,12 @@ private fun ScanCameraScene(
                     fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
-        if (route == null && guidance == null && markerAreaHeight > 170.dp) {
+        if (route == null && guidance == null && markerAreaHeight > 230.dp && LocalDensity.current.fontScale <= 1.3f) {
             Box(Modifier.fillMaxWidth().height(markerAreaHeight).padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.BottomCenter) {
-                Surface(color = Color(0xFF101820).copy(alpha = .65f), shape = CircleShape) {
+                Surface(color = Color(0xD9102F28), shape = CircleShape) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.ScreenRotation, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                        Text("Move your phone slowly to explore", color = Color.White, fontSize = 12.sp)
+                        Icon(Icons.Default.ScreenRotation, null, tint = NearbyGold, modifier = Modifier.size(20.dp))
+                        Text("Turn slowly to explore", color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                 }
             }

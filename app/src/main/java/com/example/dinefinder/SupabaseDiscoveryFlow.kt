@@ -44,6 +44,7 @@ import com.example.dinefinder.core.Restaurant
 import com.example.dinefinder.core.distanceMeters
 import com.example.dinefinder.ui.RestaurantProfileScreen
 import com.example.dinefinder.ui.ScanScreen
+import com.example.dinefinder.ui.nearbyPaper
 import com.example.dinefinder.ui.CameraLocationPermissionDialog
 import java.util.Locale
 
@@ -130,26 +131,29 @@ internal fun SupabaseDiscoveryFlow(model: AppViewModel) {
     BackHandler(enabled = state.scan) {
         if (state.selected != null) model.select(null) else model.closeScan()
     }
-    if (state.scan) Surface(Modifier.fillMaxSize().background(Color.White).windowInsetsPadding(WindowInsets.safeDrawing), color = Color.White) {
-        ScanScreen(
-            position = state.position, heading = state.heading,
-            restaurants = state.restaurants.filter { restaurant ->
-                state.position?.let { distanceMeters(it, restaurant.location) <= 1000.0 } == true
-            },
-            route = state.route, destination = state.destination, isDemo = false,
-            busy = state.loading || state.routing, error = state.error,
-            locationError = state.sensors.locationError, headingError = state.sensors.headingError,
-            cameraAllowed = state.cameraAllowed, onSelect = model::select, onClose = model::closeScan,
-            onRetry = model::retry, onRecalculate = model::recalculate,
-            onHeadingChange = model::setHeading, onWalkChange = model::setWalk,
-            demoProgress = state.demoProgress,
-            onShowSearchDetails = { showSearchDetails = true },
-            searchCompleted = state.lastSearchCount != null,
-            navigationUpdating = state.routing,
-            onCameraCheckChange = { ready, error, active ->
-                cameraReady = ready; cameraError = error; cameraActive = active
-            },
-        )
+    if (state.scan) {
+        val background = if (state.route == null) MaterialTheme.colorScheme.nearbyPaper else Color.White
+        Surface(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing), color = background) {
+            ScanScreen(
+                position = state.position, heading = state.heading,
+                restaurants = state.restaurants.filter { restaurant ->
+                    state.position?.let { distanceMeters(it, restaurant.location) <= 1000.0 } == true
+                },
+                route = state.route, destination = state.destination, isDemo = false,
+                busy = state.loading || state.routing, error = state.error,
+                locationError = state.sensors.locationError, headingError = state.sensors.headingError,
+                cameraAllowed = state.cameraAllowed, onSelect = model::select, onClose = model::closeScan,
+                onRetry = model::retry, onRecalculate = model::recalculate,
+                onHeadingChange = model::setHeading, onWalkChange = model::setWalk,
+                demoProgress = state.demoProgress,
+                onShowSearchDetails = { showSearchDetails = true },
+                searchCompleted = state.lastSearchCount != null,
+                navigationUpdating = state.routing,
+                onCameraCheckChange = { ready, error, active ->
+                    cameraReady = ready; cameraError = error; cameraActive = active
+                },
+            )
+        }
     }
     if (state.scan && showSearchDetails) {
         fun allowed(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

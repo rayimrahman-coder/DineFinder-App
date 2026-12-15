@@ -20,6 +20,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.*
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.heading
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import java.util.Locale
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +79,7 @@ internal fun RestaurantDiscoverySheet(
     onSelect: (Restaurant) -> Unit,
     onRetry: () -> Unit,
     onChecks: () -> Unit,
+    showRadar: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     fun moveTo(value: DiscoverySheetPosition) { scope.launch { state.animateTo(value, tween(240)) } }
@@ -107,8 +113,12 @@ internal fun RestaurantDiscoverySheet(
         searchFailed && restaurants.isEmpty() -> "Search unavailable"
         position == null && restaurants.isEmpty() -> "Locating you…"
         (busy || !searchCompleted) && restaurants.isEmpty() -> "Finding restaurants…"
-        else -> "${restaurants.size} nearby restaurants"
+        restaurants.size == 1 -> "1 place nearby"
+        restaurants.isEmpty() -> "No places nearby"
+        else -> "${restaurants.size} places nearby"
     }
+    val colors = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale > 1.3f
     Surface(
         Modifier.offset { IntOffset(0, offset.roundToInt()) }.fillMaxWidth().height(visibleHeight)
             .testTag("restaurant_discovery_sheet").semantics {
@@ -118,31 +128,45 @@ internal fun RestaurantDiscoverySheet(
                     CustomAccessibilityAction("Collapse restaurants") { moveTo(DiscoverySheetPosition.Collapsed); true },
                 )
             },
-        color = Color.White, contentColor = DiscoveryInk, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), shadowElevation = 8.dp,
+        color = colors.nearbyPaper, contentColor = colors.onBackground,
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), shadowElevation = 8.dp,
     ) {
         Column {
             Column(Modifier.fillMaxWidth().anchoredDraggable(state, Orientation.Vertical,
                 flingBehavior = AnchoredDraggableDefaults.flingBehavior(state)).testTag("restaurant_sheet_handle")) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = if (collapsed) 6.dp else 10.dp, bottom = if (collapsed) 3.dp else 7.dp)
-                    .size(34.dp, 4.dp).background(Color(0xFFA6AFB4), CircleShape))
-                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 18.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(if (collapsed) "Swipe up for restaurants" else count, color = DiscoveryInk,
-                            fontSize = if (collapsed) 14.sp else 20.sp, lineHeight = if (collapsed) 20.sp else 25.sp,
-                            fontWeight = if (collapsed) FontWeight.Medium else FontWeight.Bold)
-                        if (!collapsed) Text("Swipe up to explore · Swipe down to minimise", color = DiscoveryMuted, fontSize = 12.sp, lineHeight = 17.sp)
+                Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 9.dp, bottom = 9.dp)
+                    .size(38.dp, 4.dp).background(colors.onSurfaceVariant.copy(alpha = .35f), CircleShape))
+                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (showRadar && !largeText) Box(Modifier.size(44.dp).background(colors.primaryContainer, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Radar, null, Modifier.size(26.dp), tint = colors.onPrimaryContainer)
                     }
-                    OutlinedIconButton(onClick = toggle, modifier = Modifier.size(40.dp), border = BorderStroke(1.dp, DiscoveryBorder)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(count, Modifier.semantics { heading() }, color = colors.nearbyTitle, fontFamily = FontFamily.Serif,
+                            fontSize = if (largeText) 16.sp else if (count.length > 17) 18.sp else 20.sp,
+                            lineHeight = if (largeText) 19.sp else 25.sp,
+                            fontWeight = FontWeight.Bold)
+                        if (!largeText) {
+                            val hint = when {
+                                collapsed -> "Swipe up for restaurants"
+                                restaurants.isNotEmpty() && position != null -> "Closest first"
+                                else -> "Within 1 km"
+                            }
+                            Text(hint, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+                        }
+                    }
+                    FilledIconButton(onClick = toggle, modifier = Modifier.size(48.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(colors.primary, colors.onPrimary)) {
                         Icon(if (expanded) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                            if (expanded) "Collapse restaurants" else "Expand restaurants", tint = DiscoveryGreen)
+                            if (expanded) "Collapse restaurants" else "Expand restaurants", Modifier.size(27.dp))
                     }
                 }
             }
             if (!collapsed) LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().nestedScroll(nestedScroll).testTag("nearby_restaurant_list"),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 5.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (problems.isNotEmpty()) item {
                     Surface(color = Color(0xFFFFF5E5), shape = RoundedCornerShape(14.dp)) {
@@ -153,23 +177,29 @@ internal fun RestaurantDiscoverySheet(
                     }
                 }
                 if (restaurants.isEmpty()) item {
-                    Text(when {
-                        searchFailed -> "Search failed. Check the error above and retry."
-                        position == null -> "Waiting for a fresh GPS fix"
-                        busy || !searchCompleted -> "Searching for nearby restaurants…"
-                        else -> "No restaurants recorded within 1 km"
-                    }, Modifier.padding(8.dp), color = DiscoveryMuted, fontSize = 14.sp)
+                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(if (searchFailed) Icons.Default.CloudOff else Icons.Default.TravelExplore,
+                            null, Modifier.size(34.dp), tint = colors.primary)
+                        Text(when {
+                            searchFailed -> "Search failed. Check the error above and retry."
+                            position == null -> "Waiting for a fresh GPS fix"
+                            busy || !searchCompleted -> "Searching for nearby restaurants…"
+                            else -> "No restaurants recorded within 1 km"
+                        }, color = colors.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
                 items(restaurants, key = { it.id }) { restaurant ->
                     DiscoveryRestaurantRow(restaurant, position?.let { distanceMeters(it, restaurant.location) }, busy, onSelect)
                 }
-                if (restaurants.isNotEmpty()) item {
-                    Text("Drag down for more camera space", Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        color = DiscoveryMuted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 12.sp, lineHeight = 16.sp)
-                }
                 item {
-                    OutlinedButton(onClick = onRetry, enabled = !busy, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DiscoveryGreen)) { Text("Refresh location and search") }
+                    Button(onClick = onRetry, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(18.dp)) {
+                        Icon(Icons.Default.Refresh, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Refresh location and search")
+                    }
                 }
             }
         }
@@ -178,23 +208,39 @@ internal fun RestaurantDiscoverySheet(
 
 @Composable
 private fun DiscoveryRestaurantRow(restaurant: Restaurant, distance: Double?, busy: Boolean, onSelect: (Restaurant) -> Unit) {
-    Surface(onClick = { onSelect(restaurant) }, enabled = !busy, color = Color.White, contentColor = DiscoveryInk,
-        shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, DiscoveryBorder)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).background(DiscoveryMint, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Restaurant, null, tint = DiscoveryGreen, modifier = Modifier.size(24.dp))
-            }
+    val colors = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale > 1.3f
+    Surface(onClick = { onSelect(restaurant) }, enabled = !busy, color = colors.surface, contentColor = colors.onSurface,
+        shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .55f))) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!largeText) OutletIcon(restaurant)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(restaurant.name, color = DiscoveryInk, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(distance?.let { "${scanDistance(it)} away" } ?: "Distance unavailable", color = DiscoveryMuted, fontSize = 13.sp, lineHeight = 18.sp)
-                    if (restaurant.halalStatus == "Halal") Surface(color = DiscoveryMint, shape = CircleShape) {
-                        Text("Halal", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), color = DiscoveryGreen, fontSize = 11.sp, lineHeight = 14.sp)
+                Text(restaurant.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 21.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (restaurant.cuisine.isNotBlank()) {
+                        Text(restaurant.cuisine, color = colors.onSurfaceVariant, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
+                    if (restaurant.rating > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Star, "Rating", Modifier.size(16.dp), tint = Color(0xFFE49A29))
+                        Text(String.format(Locale.getDefault(), "%.1f", restaurant.rating),
+                            fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
+                    if (restaurant.halalStatus == "Halal") {
+                        Text("Halal", color = colors.primary, fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp, lineHeight = 18.sp)
                     }
                 }
+                if (restaurant.tags.any { it.equals("Temporarily closed", ignoreCase = true) }) {
+                    Text("Temporarily closed", color = colors.error, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(15.dp), tint = colors.primary)
+                    Text(distance?.let { "${scanDistance(it)} away" } ?: "Distance unavailable",
+                        color = colors.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 18.sp)
+                }
             }
-            Icon(Icons.Default.ChevronRight, null, tint = DiscoveryMuted, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.ChevronRight, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
     }
 }

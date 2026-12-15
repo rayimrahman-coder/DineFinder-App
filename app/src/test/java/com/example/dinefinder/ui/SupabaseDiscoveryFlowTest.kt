@@ -167,7 +167,7 @@ class SupabaseDiscoveryFlowTest {
         compose.onNodeWithText("Continue as guest").performScrollTo().performClick()
         compose.onNodeWithText("Profile").performClick()
         compose.onNodeWithText("Settings").performClick()
-        compose.onNodeWithText("Username").assertIsDisplayed()
+        compose.onNodeWithText("Username").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Google Maps API").assertDoesNotExist()
     }
 }

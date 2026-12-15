@@ -2,12 +2,10 @@ package com.example.dinefinder.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -52,7 +50,7 @@ internal fun DiscoveryMarkers(
     val visible = restaurants.map { it to projectMarker(bearingDegrees(position, it.location), heading) }
         .filter { it.second.isVisible }.take(6)
     SubcomposeLayout(Modifier.fillMaxWidth().height(availableHeight).clipToBounds().testTag("ar_restaurant_markers")) { constraints ->
-        val width = minOf(180.dp.roundToPx(), constraints.maxWidth - 32.dp.roundToPx()).coerceAtLeast(1)
+        val width = minOf(202.dp.roundToPx(), constraints.maxWidth - 32.dp.roundToPx()).coerceAtLeast(1)
         val cards = visible.map { (restaurant, _) ->
             subcompose(restaurant.id) {
                 DiscoveryMarker(restaurant, distanceMeters(position, restaurant.location), restaurant.id == selectedId, busy, onSelect)
@@ -60,7 +58,7 @@ internal fun DiscoveryMarkers(
         }
         val placements = packDiscoveryMarkers(constraints.maxWidth, constraints.maxHeight,
             cards.map { IntSize(it.width, it.height) }, visible.map { ((it.second.horizontal + 1) / 2).toFloat() },
-            64.dp.roundToPx(), 58.dp.roundToPx(), 16.dp.roundToPx(), 14.dp.roundToPx())
+            (68.dp * fontScale.coerceAtLeast(1f)).roundToPx(), 64.dp.roundToPx(), 16.dp.roundToPx(), 14.dp.roundToPx())
         layout(constraints.maxWidth, constraints.maxHeight) {
             placements.forEach { (index, offset) -> cards[index].place(offset.x, offset.y) }
         }
@@ -69,25 +67,31 @@ internal fun DiscoveryMarkers(
 
 @Composable
 private fun DiscoveryMarker(restaurant: Restaurant, distance: Double, selected: Boolean, busy: Boolean, onSelect: (Restaurant) -> Unit) {
+    val ink = if (selected) Color.White else NearbyForest
+    val dot = if (selected) NearbyGold else NearbyForest
     Column {
         Surface(onClick = { onSelect(restaurant) }, enabled = !busy,
-            color = Color.White.copy(alpha = .98f), contentColor = DiscoveryInk, shape = RoundedCornerShape(20.dp), shadowElevation = 3.dp,
-            border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) DiscoveryGreen else Color.White)) {
-            Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(36.dp).background(DiscoveryMint, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Restaurant, null, tint = DiscoveryGreen, modifier = Modifier.size(22.dp))
+            color = if (selected) NearbyForest else Color(0xFFFFFCF6), contentColor = ink,
+            shape = RoundedCornerShape(19.dp), shadowElevation = 5.dp,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = .75f))) {
+            Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutletIcon(restaurant, marker = true, highlighted = selected)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(restaurant.name, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(scanDistance(distance) + if (restaurant.halalStatus == "Halal") " · Halal" else "",
+                        color = if (selected) Color(0xFFD1E9DB) else Color(0xFF50645A),
+                        fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(restaurant.name, color = DiscoveryInk, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text(scanDistance(distance) + if (restaurant.halalStatus == "Halal") " · Halal" else "", color = DiscoveryMuted, fontSize = 12.sp, lineHeight = 16.sp)
-                }
+                Icon(Icons.Default.ChevronRight, null, Modifier.size(16.dp))
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(24.dp)) {
-            val x = size.width / 2
-            drawLine(DiscoveryGreen, Offset(x, 0f), Offset(x, size.height - 6.dp.toPx()), 2.dp.toPx())
-            drawCircle(Color.White, 6.dp.toPx(), Offset(x, size.height - 6.dp.toPx()))
-            drawCircle(DiscoveryGreen, 4.dp.toPx(), Offset(x, size.height - 6.dp.toPx()))
+        Canvas(Modifier.fillMaxWidth().height(31.dp)) {
+            val point = Offset(center.x, size.height - 9.dp.toPx())
+            drawLine(Color.White, Offset(center.x, 0f), point, 2.dp.toPx())
+            drawCircle(dot.copy(alpha = .32f), 10.dp.toPx(), point)
+            drawCircle(Color.White, 6.dp.toPx(), point)
+            drawCircle(dot, 4.dp.toPx(), point)
         }
     }
 }
