@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -40,30 +42,69 @@ internal val ColorScheme.nearbyTitle: Color
     get() = if (surface.luminance() < .5f) onSurface else NearbyForest
 
 @Composable
-internal fun NearbyHeader(onBack: () -> Unit, onChecks: () -> Unit) {
+internal fun NearbyHeader(
+    title: String, subtitle: String?, onBack: () -> Unit,
+    backLabel: String = "Back to Home", subtitleIcon: ImageVector = Icons.Default.LocationOn,
+    action: @Composable () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val compact = LocalDensity.current.fontScale > 1.3f
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        FilledIconButton(onClick = onBack, modifier = Modifier.size(48.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(colors.surface, colors.nearbyTitle)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Home")
-        }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Discover nearby", Modifier.semantics { heading() },
-                fontSize = if (compact) 18.sp else 23.sp, lineHeight = if (compact) 21.sp else 28.sp,
+        NearbyIconButton(onBack, Icons.AutoMirrored.Filled.ArrowBack, backLabel)
+        Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, Modifier.semantics { heading() },
+                fontSize = if (compact) 18.sp else if (title.length > 16) 21.sp else 23.sp,
+                lineHeight = if (compact) 21.sp else 28.sp,
                 fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif, letterSpacing = (-.5).sp,
                 textAlign = TextAlign.Center, color = colors.nearbyTitle)
-            if (!compact) Row(verticalAlignment = Alignment.CenterVertically,
+            if (!subtitle.isNullOrBlank()) Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Default.LocationOn, null, Modifier.size(14.dp), tint = colors.primary)
-                Text("Restaurants within 1 km", fontSize = 12.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant)
+                Icon(subtitleIcon, null, Modifier.size(14.dp), tint = colors.primary)
+                Text(subtitle, fontSize = 12.sp, lineHeight = 18.sp, color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        FilledIconButton(onClick = onChecks, modifier = Modifier.size(48.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(colors.surface, colors.nearbyTitle)) {
-            Icon(Icons.Default.VerifiedUser, "Scan checklist")
+        action()
+    }
+}
+
+@Composable
+internal fun NearbyIconButton(onClick: () -> Unit, icon: ImageVector, label: String, enabled: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
+    FilledIconButton(onClick = onClick, modifier = Modifier.size(48.dp), enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(colors.surface, colors.nearbyTitle)) {
+        Icon(icon, label)
+    }
+}
+
+@Composable
+internal fun NearbyCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        color = colors.surface, contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .55f)), content = content)
+}
+
+@Composable
+internal fun NearbySectionTitle(title: String, icon: ImageVector, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(36.dp).background(colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer)
         }
+        Text(title, modifier = Modifier.semantics { heading() }, fontFamily = FontFamily.Serif,
+            color = colors.nearbyTitle, fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+internal val DiscoveryHandleHeight = 24.dp
+internal val NearbyTopShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+
+@Composable
+internal fun NearbyHandle(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(DiscoveryHandleHeight), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(38.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .5f), CircleShape))
     }
 }
 

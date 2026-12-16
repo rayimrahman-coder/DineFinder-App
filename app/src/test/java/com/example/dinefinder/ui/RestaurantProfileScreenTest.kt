@@ -2,7 +2,7 @@ package com.example.dinefinder.ui
 
 import android.content.Context
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
+import com.example.dinefinder.ui.theme.DineFinderTheme as AppTheme
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.example.dinefinder.core.GeoPoint
@@ -22,7 +22,7 @@ class RestaurantProfileScreenTest {
         GeoPoint(5.280285, 115.176405), 4.6, 1, "", 0L, tags = listOf("HALAL"), isHalal = true)
     private fun show(busy: Boolean = false, rating: Double = restaurant.rating, navigate: () -> Unit = {}, close: () -> Unit = {}, openingHours: String = restaurant.openingHours) {
         compose.activity.getSharedPreferences("dinefinder_saved_restaurants", Context.MODE_PRIVATE).edit().clear().commit()
-        compose.setContent { MaterialTheme { RestaurantProfileScreen(restaurant.copy(rating = rating, openingHours = openingHours), 72.0, busy, close, navigate) } }
+        compose.setContent { AppTheme { RestaurantProfileScreen(restaurant.copy(rating = rating, openingHours = openingHours), 72.0, busy, close, navigate) } }
     }
     @Test fun profileShowsRealDetailsWithoutCoordinatesOrHalalLabels() {
         show()
@@ -38,6 +38,17 @@ class RestaurantProfileScreenTest {
         compose.onNodeWithText("Local meals on campus").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Location", substring = false).performScrollTo().assertIsDisplayed()
     }
+    @Test fun darkModeKeepsDistanceAndFavouriteVisibleWhenReadingHours() {
+        compose.setContent { AppTheme(darkTheme = true) {
+            RestaurantProfileScreen(restaurant.copy(openingHours = "Monday: 7 AM to 10 PM"), 72.0, false, {}, {})
+        } }
+        compose.onNodeWithContentDescription("Share restaurant images").assertIsDisplayed()
+        compose.onNodeWithText("Monday").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("72 m away").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Save restaurant").assertIsDisplayed()
+        compose.onNodeWithText("Start walking navigation").assertIsDisplayed()
+    }
+
     @Test fun navigationCloseAndSavingUseWorkingActions() {
         var navigated = false
         var closed = false
@@ -59,7 +70,7 @@ class RestaurantProfileScreenTest {
 
     @Test fun signedInUsersCanChooseTheMenuUploadAction() {
         var menu: Boolean? = null
-        compose.setContent { MaterialTheme {
+        compose.setContent { AppTheme {
             RestaurantProfileScreen(restaurant, 72.0, false, {}, {}, onAddImage = { menu = it })
         } }
         compose.onNodeWithContentDescription("Share restaurant images").performClick()

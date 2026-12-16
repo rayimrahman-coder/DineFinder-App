@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -132,7 +131,7 @@ internal fun SupabaseDiscoveryFlow(model: AppViewModel) {
         if (state.selected != null) model.select(null) else model.closeScan()
     }
     if (state.scan) {
-        val background = if (state.route == null) MaterialTheme.colorScheme.nearbyPaper else Color.White
+        val background = MaterialTheme.colorScheme.nearbyPaper
         Surface(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing), color = background) {
             ScanScreen(
                 position = state.position, heading = state.heading,

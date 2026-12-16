@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -15,8 +14,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -44,11 +44,6 @@ import coil.ImageLoader
 import coil.imageLoader
 import com.example.dinefinder.core.RestaurantProfileDetails
 import com.example.dinefinder.core.Restaurant
-
-private val ProfileBackground = Color(0xFFF8F5ED)
-private val ProfileDivider = Color(0xFFE4DDCE)
-private val ProfileHero = Color(0xFF143B2B)
-private val ProfileHeroMuted = Color(0xFFC7E6D5)
 
 /** Restaurant information stays separate from the GPS coordinates used for routing. */
 @Composable
@@ -90,42 +85,38 @@ internal fun RestaurantProfileScreen(
             )
             return@Dialog
         }
-        Surface(Modifier.fillMaxSize().testTag("restaurant_profile"), color = ProfileBackground, contentColor = DiscoveryInk) {
+        val colors = MaterialTheme.colorScheme
+        Surface(Modifier.fillMaxSize().testTag("restaurant_profile"), color = colors.nearbyPaper, contentColor = colors.onBackground) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp).background(ProfileBackground, CircleShape)) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to restaurants", tint = DiscoveryGreen)
-                    }
-                    Text("Restaurant details", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = { showImageOptions = true }, enabled = !imageUploading) {
-                        Icon(Icons.Default.AddPhotoAlternate, "Share restaurant images", tint = DiscoveryGreen)
-                    }
-                    OutlinedIconToggleButton(checked = saved, onCheckedChange = {
+                NearbyHeader("Restaurant details", distance?.takeIf { it.isFinite() && it >= 0 }?.let { "${scanDistance(it)} away" },
+                    onClose, "Back to restaurants", Icons.AutoMirrored.Filled.DirectionsWalk) {
+                    FilledIconToggleButton(checked = saved, onCheckedChange = {
                         saved = it
                         preferences.edit().putBoolean(restaurant.id, it).apply()
-                    }, modifier = Modifier.size(48.dp), border = BorderStroke(1.dp, ProfileDivider)) {
+                    }, modifier = Modifier.size(48.dp), colors = IconButtonDefaults.filledIconToggleButtonColors(
+                        containerColor = colors.surface, contentColor = colors.nearbyTitle,
+                        checkedContainerColor = NearbyForest, checkedContentColor = NearbyGold)) {
                         Icon(if (saved) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            if (saved) "Remove from saved restaurants" else "Save restaurant", tint = DiscoveryGreen)
+                            if (saved) "Remove from saved restaurants" else "Save restaurant")
                     }
                 }
-                Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp),
+                Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (imageUploading) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.primary)
                         Text("Uploading image…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     imageUploadMessage?.let { message ->
-                        Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = DiscoveryMuted)
+                        Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.onSurfaceVariant)
                     }
                     if (detailsLoading) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = DiscoveryGreen)
-                        Text("Loading photo…", color = DiscoveryMuted, fontSize = 14.sp)
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.primary)
+                        Text("Loading photo…", color = colors.onSurfaceVariant, fontSize = 14.sp)
                     } else if (detailsError != null) {
-                        Surface(color = DiscoveryMint.copy(alpha = .35f), shape = RoundedCornerShape(16.dp)) {
+                        Surface(color = colors.primaryContainer, shape = RoundedCornerShape(16.dp)) {
                             Column(Modifier.padding(16.dp)) {
-                                Text(detailsError, color = DiscoveryMuted, fontSize = 14.sp, lineHeight = 21.sp)
-                                TextButton(onClick = onRetryDetails) { Text("Retry photo", color = DiscoveryGreen) }
+                                Text(detailsError, color = colors.onSurfaceVariant, fontSize = 14.sp, lineHeight = 21.sp)
+                                TextButton(onClick = onRetryDetails) { Text("Retry photo", color = colors.primary) }
                             }
                         }
                     }
@@ -134,57 +125,32 @@ internal fun RestaurantProfileScreen(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                                .restaurantInfoEntrance(transition, delayMillis = 75)
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                restaurant.name,
-                                modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.displaySmall,
-                                fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ProfileHero,
-                            )
-                            distance?.takeIf { it.isFinite() && it >= 0 }?.let {
-                                Surface(color = DiscoveryMint, contentColor = DiscoveryGreen, shape = CircleShape) {
-                                    Row(
-                                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(18.dp))
-                                        Text("${scanDistance(it)} away", style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                }
-                            }
+                        Row(Modifier.fillMaxWidth().restaurantInfoEntrance(transition, delayMillis = 75)
+                            .padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(restaurant.name, Modifier.weight(1f).semantics { heading() },
+                                fontSize = 28.sp, lineHeight = 34.sp, fontFamily = FontFamily.Serif,
+                                fontWeight = FontWeight.Bold, color = colors.nearbyTitle)
+                            NearbyIconButton({ showImageOptions = true }, Icons.Default.AddPhotoAlternate,
+                                "Share restaurant images", enabled = !imageUploading)
                         }
-                        Column(Modifier.restaurantInfoEntrance(transition, delayMillis = 155)) {
-                            HorizontalDivider(color = ProfileDivider)
-                            Row(
-                                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                ProfileStat(
-                                    "Cuisine",
-                                    restaurant.cuisine.ifBlank { "Not provided" },
-                                    Icons.Default.Restaurant,
-                                    Modifier.weight(1f),
-                                )
-                                VerticalDivider(Modifier.padding(vertical = 12.dp), color = ProfileDivider)
-                                ProfileStat(
-                                    "Rating",
-                                    if (restaurant.rating > 0) String.format(java.util.Locale.getDefault(), "%.1f / 5", restaurant.rating) else "Not rated",
-                                    Icons.Default.Star,
-                                    Modifier.weight(1f),
-                                )
+                        NearbyCard(Modifier.restaurantInfoEntrance(transition, delayMillis = 155)) {
+                            val cuisine = restaurant.cuisine.ifBlank { "Not provided" }
+                            val rating = if (restaurant.rating > 0)
+                                String.format(java.util.Locale.getDefault(), "%.1f / 5", restaurant.rating) else "Not rated"
+                            if (LocalDensity.current.fontScale > 1.3f) {
+                                Column {
+                                    ProfileStat("Cuisine", cuisine, Icons.Default.Restaurant)
+                                    ProfileStat("Rating", rating, Icons.Default.Star)
+                                }
+                            } else Row(Modifier.height(IntrinsicSize.Min)) {
+                                ProfileStat("Cuisine", cuisine, Icons.Default.Restaurant, Modifier.weight(1f))
+                                VerticalDivider(Modifier.padding(vertical = 14.dp), color = colors.outlineVariant)
+                                ProfileStat("Rating", rating, Icons.Default.Star, Modifier.weight(1f))
                             }
-                            HorizontalDivider(color = ProfileDivider)
                         }
                         if (menuImageUrls.isNotEmpty()) ProfileInfoCard(
-                            "Menu", Icons.Default.MenuBook,
+                            "Menu", Icons.AutoMirrored.Filled.MenuBook,
                             modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 235),
                         ) {
                             RestaurantMenuGallery(menuImageUrls, imageLoader ?: context.imageLoader, menuScroll) { selectedMenuUrl = it }
@@ -192,13 +158,13 @@ internal fun RestaurantProfileScreen(
                         if (restaurant.description.isNotBlank()) ProfileInfoCard(
                             "About this place", modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 235),
                         ) {
-                            Text(restaurant.description, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
+                            Text(restaurant.description, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                         }
                         ProfileInfoCard(
                             "Location", Icons.Default.LocationOn,
                             modifier = Modifier.restaurantInfoEntrance(transition, delayMillis = 315),
                         ) {
-                            Text(restaurant.address.ifBlank { "Address not provided" }, color = DiscoveryMuted, style = MaterialTheme.typography.bodyLarge)
+                            Text(restaurant.address.ifBlank { "Address not provided" }, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
                         }
                         if (restaurant.openingHours.isNotBlank()) ProfileInfoCard(
                             "Opening hours", Icons.Default.Schedule,
@@ -208,33 +174,32 @@ internal fun RestaurantProfileScreen(
                         }
                     }
                 }
-                Surface(color = ProfileBackground, shadowElevation = 5.dp) {
+                Surface(color = colors.nearbyPaper, shadowElevation = 5.dp) {
                     Button(
                         onClick = onNavigate,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                             .heightIn(min = 64.dp),
                         shape = RoundedCornerShape(20.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ProfileHero,
-                            contentColor = Color.White,
-                            disabledContainerColor = DiscoveryMint,
-                            disabledContentColor = ProfileHero,
+                            containerColor = NearbyForest, contentColor = Color.White,
+                            disabledContainerColor = colors.primaryContainer,
+                            disabledContentColor = colors.onPrimaryContainer,
                         ),
                     ) {
                         Box(
                             modifier = Modifier.size(40.dp).background(
-                                if (busy) Color.White else DiscoveryMint,
-                                RoundedCornerShape(12.dp),
+                                if (busy) colors.surface else NearbyGold,
+                                CircleShape,
                             ),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (busy) {
-                                CircularProgressIndicator(Modifier.size(20.dp), color = ProfileHero, strokeWidth = 2.dp)
+                                CircularProgressIndicator(Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp)
                             } else {
-                                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(24.dp), tint = ProfileHero)
+                                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(24.dp), tint = NearbyForest)
                             }
                         }
                         Text(
@@ -248,7 +213,7 @@ internal fun RestaurantProfileScreen(
                                 Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
-                                tint = ProfileHeroMuted,
+                                tint = NearbyGold,
                             )
                         }
                     }
@@ -298,16 +263,17 @@ private val openingHoursDays = setOf(
 
 @Composable
 private fun OpeningHoursSchedule(openingHours: String) {
+    val colors = MaterialTheme.colorScheme
     val lines = remember(openingHours) {
         openingHours.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
     }
     Column(
         Modifier.fillMaxWidth()
-            .background(ProfileBackground, RoundedCornerShape(14.dp))
+            .background(colors.nearbyPaper, RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         lines.forEachIndexed { index, line ->
-            if (index > 0) HorizontalDivider(color = DiscoveryBorder)
+            if (index > 0) HorizontalDivider(color = colors.outlineVariant)
             val day = line.substringBefore(':').trim()
             val hours = line.substringAfter(':', "").trim()
             if (hours.isNotEmpty() && openingHoursDays.any { it.equals(day, ignoreCase = true) }) {
@@ -324,7 +290,7 @@ private fun OpeningHoursSchedule(openingHours: String) {
                     Text(
                         hours,
                         modifier = Modifier.weight(1.65f).alignByBaseline(),
-                        color = DiscoveryMuted,
+                        color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.End,
                     )
@@ -333,7 +299,7 @@ private fun OpeningHoursSchedule(openingHours: String) {
                 Text(
                     line,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                    color = DiscoveryMuted,
+                    color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -343,30 +309,28 @@ private fun OpeningHoursSchedule(openingHours: String) {
 
 @Composable
 private fun ProfileStat(label: String, value: String, icon: ImageVector, modifier: Modifier = Modifier) {
-    Column(
-        modifier.padding(horizontal = 14.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(icon, null, tint = DiscoveryGreen, modifier = Modifier.size(22.dp))
-        Text(label, color = DiscoveryMuted, style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    val colors = MaterialTheme.colorScheme
+    Row(modifier.padding(horizontal = 14.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val star = icon == Icons.Default.Star
+        Box(Modifier.size(34.dp).background(if (star) NearbyGold else colors.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = if (star) NearbyForest else colors.onPrimaryContainer, modifier = Modifier.size(19.dp))
+        }
+        Column {
+            Text(label, color = colors.onSurfaceVariant, fontSize = 12.sp, lineHeight = 17.sp)
+            Text(value, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
 @Composable
 private fun ProfileInfoCard(
-    title: String, icon: ImageVector? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit,
+    title: String, icon: ImageVector = Icons.Default.Info, modifier: Modifier = Modifier, content: @Composable () -> Unit,
 ) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(20.dp), color = Color.White, contentColor = DiscoveryInk) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (icon != null) {
-                    Box(Modifier.size(36.dp).background(DiscoveryMint, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                        Icon(icon, null, tint = DiscoveryGreen, modifier = Modifier.size(20.dp))
-                    }
-                }
-                Text(title, modifier = Modifier.weight(1f).semantics { heading() }, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
-            }
+    NearbyCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NearbySectionTitle(title, icon)
             content()
         }
     }

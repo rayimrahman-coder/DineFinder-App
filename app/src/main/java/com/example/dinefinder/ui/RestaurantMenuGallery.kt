@@ -64,6 +64,7 @@ internal fun RestaurantMenuGallery(
     scrollState: LazyListState,
     onSelect: (String) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     LazyRow(
         modifier = Modifier.fillMaxWidth().testTag("restaurant_menu_gallery"),
         state = scrollState,
@@ -76,22 +77,22 @@ internal fun RestaurantMenuGallery(
                     contentDescription = "Open menu image ${index + 1}"
                 },
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, DiscoveryBorder),
-                color = Color.White,
-                contentColor = DiscoveryInk,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+                color = colors.surface,
+                contentColor = colors.onSurface,
             ) {
                 Box {
                     MenuImage(
                         url, null, imageLoader,
                         Modifier.fillMaxWidth().height(168.dp)
-                            .background(Color(0xFFF1F6F1)).padding(8.dp),
+                            .background(colors.surfaceVariant).padding(8.dp),
                     )
                     Icon(
                         Icons.Default.OpenInFull,
                         contentDescription = null,
-                        tint = DiscoveryGreen,
+                        tint = colors.primary,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-                            .size(28.dp).background(Color.White, CircleShape).padding(6.dp),
+                            .size(28.dp).background(colors.surface, CircleShape).padding(6.dp),
                     )
                 }
             }
@@ -177,7 +178,7 @@ internal fun MenuImageViewer(
 
 @Composable
 private fun MenuImage(
-    url: String, description: String?, imageLoader: ImageLoader, modifier: Modifier, tint: Color = DiscoveryGreen,
+    url: String, description: String?, imageLoader: ImageLoader, modifier: Modifier, tint: Color = MaterialTheme.colorScheme.primary,
 ) {
     var loading by remember(url) { mutableStateOf(true) }
     var failed by remember(url) { mutableStateOf(false) }

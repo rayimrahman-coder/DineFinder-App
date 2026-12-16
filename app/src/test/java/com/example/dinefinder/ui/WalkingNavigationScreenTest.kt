@@ -6,7 +6,7 @@ import android.graphics.Canvas
 import java.io.File
 import org.robolectric.annotation.GraphicsMode
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
+import com.example.dinefinder.ui.theme.DineFinderTheme as AppTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -38,8 +38,8 @@ class WalkingNavigationScreenTest {
     private var position by mutableStateOf(origin)
     private var heading by mutableStateOf<Double?>(0.0)
     private var cameraActive: Boolean? = null
-    private fun screen() {
-        compose.setContent { MaterialTheme {
+    private fun screen(dark: Boolean = false) {
+        compose.setContent { AppTheme(darkTheme = dark) {
             ScanScreen(position, heading, listOf(restaurant), route, restaurant, true, false, null, null, null, false,
                 {}, {}, {}, {}, {}, {}, 0.0, onCameraCheckChange = { _, _, active -> cameraActive = active })
         } }
@@ -54,17 +54,17 @@ class WalkingNavigationScreenTest {
     private fun spoken() = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
     @Test fun cameraStartsClearAndControlsCanBeSwipedUpAndHiddenAgain() {
         screen(); speechReady()
-        compose.onNodeWithText("Swipe up for navigation").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show navigation controls").assertIsDisplayed()
         compose.onNodeWithContentDescription("Walking route mini-map", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Current instruction").assertDoesNotExist()
         compose.onNodeWithText("Turn camera off").assertDoesNotExist()
         compose.runOnIdle { assertEquals(true, cameraActive) }
-        compose.onNodeWithTag("navigation_sheet_handle").performTouchInput { swipeUp() }
+        compose.onNodeWithTag("navigation_camera").performTouchInput { swipeUp() }
         compose.onNodeWithText("Turn camera off").assertIsDisplayed()
         compose.onNodeWithText("Current instruction").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("navigation_sheet_handle").performTouchInput { swipeDown() }
         compose.onNodeWithText("Current instruction").assertDoesNotExist()
-        compose.onNodeWithText("Swipe up for navigation").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show navigation controls").assertIsDisplayed()
         val spokenCount = spoken().spokenTextList.size
         compose.runOnIdle { position = corner }
         compose.runOnIdle {
@@ -74,8 +74,21 @@ class WalkingNavigationScreenTest {
         }
         compose.onNodeWithContentDescription("Show navigation controls").performClick()
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithText("Swipe up for navigation").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show navigation controls").assertIsDisplayed()
     }
+    @Test fun darkModeShowsCompassAndDestinationAndKeepsControlsBehindTheHandle() {
+        screen(dark = true)
+        compose.onNodeWithText(restaurant.name).assertIsDisplayed()
+        compose.onNodeWithText("N  0°").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Bearing toward the next walking route point").assertIsDisplayed()
+        compose.onNodeWithText("Navigation controls").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Show navigation controls").performClick()
+        compose.onNodeWithText("Navigation controls").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Hide navigation controls").performClick()
+        compose.onNodeWithText("Navigation controls").assertDoesNotExist()
+        compose.onNodeWithText("Walk north on Campus Road").assertIsDisplayed()
+    }
+
     @Test fun miniMapFollowsCompassAndFallsBackToNorthUpWhenHeadingIsMissing() {
         screen()
         compose.onNodeWithContentDescription("Walking route mini-map, heading up", substring = true).assertIsDisplayed()
@@ -143,7 +156,7 @@ class WalkingNavigationScreenTest {
         screen()
         compose.onNodeWithContentDescription("Show navigation controls").performClick()
         compose.onNodeWithText("Turn camera off").performScrollTo().performClick()
-        compose.onNodeWithText("Mute voice").assertIsDisplayed()
+        compose.onNodeWithText("Mute voice").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Directions", substring = false).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("End", substring = false).performScrollTo().assertIsDisplayed()
     }

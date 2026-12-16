@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,27 +43,7 @@ internal val DiscoveryMint = Color(0xFFD9F4EC)
 internal val DiscoveryInk = Color(0xFF101820)
 internal val DiscoveryMuted = Color(0xFF606870)
 internal val DiscoveryBorder = Color(0xFFE5E9E8)
-internal val DiscoveryHandleHeight = 24.dp
 internal enum class DiscoverySheetPosition { Collapsed, Half, Expanded }
-
-@Composable
-internal fun DiscoveryHeader(title: String, subtitle: String, onBack: () -> Unit, onChecks: () -> Unit) {
-    Surface(color = Color.White, contentColor = DiscoveryInk) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(44.dp).background(DiscoveryMint.copy(alpha = .6f), CircleShape)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Home", tint = DiscoveryGreen)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = DiscoveryInk, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
-                Text(subtitle, color = DiscoveryMuted, fontSize = 14.sp, lineHeight = 19.sp)
-            }
-            OutlinedIconButton(onClick = onChecks, modifier = Modifier.size(44.dp), border = BorderStroke(1.dp, DiscoveryBorder)) {
-                Icon(Icons.Default.VerifiedUser, "Scan checklist", tint = DiscoveryGreen)
-            }
-        }
-    }
-}
 
 /** Persistent, three-anchor panel. Dragging and list scrolling share the same state. */
 @Composable
@@ -132,19 +111,17 @@ internal fun RestaurantDiscoverySheet(
                 )
             },
         color = colors.nearbyPaper, contentColor = colors.onBackground,
-        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), shadowElevation = 8.dp,
+        shape = NearbyTopShape, shadowElevation = 8.dp,
     ) {
         Column {
             Column(Modifier.fillMaxWidth().anchoredDraggable(state, Orientation.Vertical,
                 flingBehavior = AnchoredDraggableDefaults.flingBehavior(state)).testTag("restaurant_sheet_handle")) {
-                Box(Modifier.fillMaxWidth().height(DiscoveryHandleHeight).semantics {
+                NearbyHandle(Modifier.semantics {
                     if (collapsed) {
                         contentDescription = "Expand restaurants"
                         onClick { moveTo(DiscoverySheetPosition.Half); true }
                     }
-                }, contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(38.dp, 4.dp).background(colors.onSurfaceVariant.copy(alpha = .5f), CircleShape))
-                }
+                })
                 if (!collapsed) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (showRadar && !largeText) Box(Modifier.size(44.dp).background(colors.primaryContainer, CircleShape),

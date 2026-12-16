@@ -1,6 +1,5 @@
 package com.example.dinefinder.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -10,7 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -26,21 +24,22 @@ internal fun RestaurantProfilePhoto(name: String, url: String?, imageLoader: Ima
     var loading by remember(url) { mutableStateOf(true) }
     var attempt by remember(url) { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
     if (url == null) {
-        Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, DiscoveryBorder)) {
+        NearbyCard {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Photo, null, tint = DiscoveryMuted)
-                Text("Photo not available", color = DiscoveryMuted, fontSize = 14.sp)
+                Icon(Icons.Default.Photo, null, tint = colors.onSurfaceVariant)
+                Text("Photo not available", color = colors.onSurfaceVariant, fontSize = 14.sp)
             }
         }
-    } else Box(Modifier.fillMaxWidth().height(248.dp).clip(RoundedCornerShape(28.dp)).testTag("restaurant_photo"),
+    } else Box(Modifier.fillMaxWidth().height(216.dp).clip(RoundedCornerShape(26.dp)).testTag("restaurant_photo"),
         contentAlignment = Alignment.Center) {
         if (failed) {
-            Surface(color = DiscoveryMint.copy(alpha = .4f), modifier = Modifier.fillMaxSize()) {
+            Surface(color = colors.primaryContainer, modifier = Modifier.fillMaxSize()) {
                 Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(Icons.Default.Photo, null, tint = DiscoveryGreen)
-                    Text("Photo couldn't be loaded", color = DiscoveryMuted)
-                    TextButton(onClick = { attempt++; failed = false; loading = true }) { Text("Retry photo", color = DiscoveryGreen) }
+                    Icon(Icons.Default.Photo, null, tint = colors.primary)
+                    Text("Photo couldn't be loaded", color = colors.onSurfaceVariant)
+                    TextButton(onClick = { attempt++; failed = false; loading = true }) { Text("Retry photo", color = colors.primary) }
                 }
             }
         } else key(url, attempt) {
@@ -48,6 +47,6 @@ internal fun RestaurantProfilePhoto(name: String, url: String?, imageLoader: Ima
                 contentDescription = "Photo of $name", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                 onLoading = { loading = true }, onSuccess = { loading = false }, onError = { failed = true; loading = false })
         }
-        if (loading && !failed) CircularProgressIndicator(Modifier.size(28.dp), color = DiscoveryGreen, strokeWidth = 2.dp)
+        if (loading && !failed) CircularProgressIndicator(Modifier.size(28.dp), color = colors.primary, strokeWidth = 2.dp)
     }
 }
